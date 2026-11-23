@@ -1,22 +1,11 @@
 // The About page (team.html). One earth at night behind the whole page: as the page scrolls it moves and turns to
 // each part's place (Taiwan for who we are, each member's home, the logo at the end). Dotty, the team's AI
-// teammate, is drawn here as a figure of light points. The 30-year film opens in a lightbox.
+// teammate, is drawn here as a figure of light points. (The BACKGROUND trend chart is about-trend.js.)
 (function () {
   "use strict";
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function ss(a, b, v) { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
-
-  // ---------- the film, in full with sound ----------
-  var lb = document.getElementById("lightbox"), lbv = document.getElementById("lbVideo"), w = document.getElementById("watch");
-  if (w && lb && lbv) {
-    var openLb = function () { lb.hidden = false; document.body.classList.add("lb-open"); lbv.currentTime = 0; lbv.play().catch(function () {}); };
-    var closeLb = function () { lbv.pause(); lb.hidden = true; document.body.classList.remove("lb-open"); };
-    w.addEventListener("click", openLb);
-    document.getElementById("lbClose").addEventListener("click", closeLb);
-    lb.addEventListener("click", function (e) { if (e.target === lb) closeLb(); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.hidden) closeLb(); });
-  }
 
   // ---------- the words come in as they reach the screen ----------
   var rv = [].slice.call(document.querySelectorAll("[data-rv]"));
@@ -33,7 +22,7 @@
   // where the globe stands for each part (a wide screen): centre, radius (view heights), darker, the team's lines, the logo, faces
   var WIDE = {
     open: { cx: 0.73, cy: 0.52, r: 0.44, dim: 0, team: 0, logo: 0, aim: TW },
-    bg:   { cx: 0.82, cy: 0.5, r: 0.36, dim: 0.3, team: 0, logo: 0, aim: TW },
+    bg:   { cx: 0.86, cy: 1.12, r: 0.6, dim: 0.95, team: 0, logo: 0, aim: TW },   // a dark horizon low behind the trend chart
     m1:   { cx: 0.85, cy: 0.5, r: 0.3, dim: 0.15, team: 1, logo: 0, aim: TW },
     m2:   { cx: 0.85, cy: 0.5, r: 0.3, dim: 0.15, team: 1, logo: 0, aim: BF },
     m3:   { cx: 0.85, cy: 0.5, r: 0.3, dim: 0.15, team: 1, logo: 0, aim: NZ },
@@ -47,7 +36,13 @@
     var tick = function () {
       requestAnimationFrame(tick);
       var phone = innerWidth <= 820, mid = innerHeight / 2, at = [];
-      secs.forEach(function (s) { var r = s.getBoundingClientRect(); at.push(r.top + r.height / 2 - mid); });
+      // each part's distance from the middle of the screen; a part taller than the screen (the pinned trend chart)
+      // counts as there all the while its first screen's middle has passed and its last screen's has not
+      secs.forEach(function (s) {
+        var r = s.getBoundingClientRect(), vh = innerHeight;
+        if (r.height <= vh * 1.2) at.push(r.top + r.height / 2 - mid);
+        else at.push(r.top > 0 ? r.top : r.bottom - vh < 0 ? r.bottom - vh : 0);
+      });
       // the two parts the middle of the screen is between, and how far
       var k = 0; while (k < at.length - 1 && at[k + 1] <= 0) k++;
       var a = WIDE[secs[k].dataset.g], b = WIDE[secs[Math.min(k + 1, secs.length - 1)].dataset.g];

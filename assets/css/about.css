@@ -11,9 +11,10 @@ html body.ab2 .ab2-sec{min-height:100vh;display:flex;align-items:center;padding:
 html body.ab2 .ab2-in{width:min(1240px,calc(100% - 2*clamp(20px,6vw,96px)));margin:0 auto}
 html body.ab2 .kicker{color:var(--acc);margin:0 0 22px}
 
-/* type: as the homepage's sections */
-html body.ab2 .ab2-h1{font:400 clamp(36px,5.4vw,92px)/1.16 var(--display);letter-spacing:.045em;margin:0 0 30px;color:#fff}
-html body.ab2 .ab2-h2{font:500 clamp(30px,4vw,64px)/1.2 var(--display);letter-spacing:.04em;margin:0 0 40px;color:#fff}
+/* type: the homepage's heading rule (style.css: the positioning line and the services' titles), the display face in
+   its bold cut (glow-700.woff, not a synthesised bold), set a little tighter */
+html body.ab2 .ab2-h1{font:700 clamp(36px,5.4vw,92px)/1.16 var(--display);letter-spacing:.03em;margin:0 0 30px;color:#fff;font-synthesis:none}
+html body.ab2 .ab2-h2{font:700 clamp(30px,4vw,64px)/1.2 var(--display);letter-spacing:.03em;margin:0 0 40px;color:#fff;font-synthesis:none}
 html body.ab2 .ab2-lead{font-size:clamp(17px,calc(1.1vw + 6px),22px);line-height:1.7;color:#d3dcef;max-width:620px;margin:0}
 html[lang=en] body.ab2 :is(.ab2-h1,.ab2-h2){letter-spacing:.005em;line-height:1.12}
 html[lang=en] body.ab2 .ab2-h1{font-size:clamp(34px,4.4vw,76px);max-width:11.5em}
@@ -22,22 +23,11 @@ html[lang=en] body.ab2 .ab2-h2{max-width:13em}
 /* who we are: three figures */
 html body.ab2 .ab2-facts{list-style:none;padding:0;margin:52px 0 0;display:flex;gap:clamp(28px,4vw,64px);flex-wrap:wrap}
 html body.ab2 .ab2-facts li{display:flex;flex-direction:column;gap:8px;min-width:120px}
-html body.ab2 .ab2-facts b{font:200 clamp(40px,4.4vw,72px)/1 var(--fig);color:#fff;letter-spacing:.02em}
+html body.ab2 .ab2-facts b{font:700 clamp(40px,4.4vw,72px)/1 var(--display);color:#fff;letter-spacing:.01em;font-synthesis:none}
 html body.ab2 .ab2-facts span{font-size:14px;line-height:1.5;color:#aebbd6;max-width:180px}
 html body.ab2 .ab2-hint{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font-size:12px;color:#9fb0d0;letter-spacing:.2em}
 
-/* background: the way from 1988 to now, on one line */
-html body.ab2 .ab2-line{list-style:none;padding:0;margin:0;max-width:640px;position:relative}
-html body.ab2 .ab2-line::before{content:"";position:absolute;left:72px;top:10px;bottom:10px;width:1px;background:linear-gradient(rgba(240,166,74,.15),rgba(240,166,74,.7))}
-html body.ab2 .ab2-line li{display:grid;grid-template-columns:72px 1fr;gap:0 34px;align-items:baseline;padding:13px 0;position:relative}
-html body.ab2 .ab2-line li::after{content:"";position:absolute;left:69px;top:calc(13px + .62em);width:7px;height:7px;border-radius:50%;background:#02040b;border:1px solid var(--acc)}
-html body.ab2 .ab2-line li.now::after{background:var(--acc);box-shadow:0 0 14px var(--acc)}
-html body.ab2 .ab2-line .y{font:400 15px var(--mono);letter-spacing:.08em;color:#9fb0d0}
-html body.ab2 .ab2-line li.now .y{color:var(--acc)}
-html body.ab2 .ab2-line span{font-size:clamp(16px,calc(.6vw + 9px),19px);line-height:1.55;color:#dbe3f3}
-html body.ab2 .ab2-line li.now span{color:#fff}
-html body.ab2 .ab2-watch{margin-top:34px;background:none;border:1px solid rgba(240,166,74,.6);color:var(--acc);border-radius:99px;padding:10px 20px;font-size:12px;letter-spacing:.14em;cursor:pointer}
-html body.ab2 .ab2-watch:hover{background:var(--acc);color:var(--acc-ink)}
+/* background: the trend chart (about-trend.css) */
 
 
 /* the team: one part each, the figure beside the words */
@@ -79,8 +69,5 @@ html body.ab2 [data-rv].in{opacity:1;transform:none}
   html body.ab2 .ab2-open{min-height:100vh;align-items:flex-end;padding-bottom:110px}
   html body.ab2 .ab2-pair{grid-template-columns:1fr;gap:10px}
   html body.ab2 .ab2-fig{width:min(78%,340px);margin:0 auto}
-  html body.ab2 .ab2-line::before{left:56px}
-  html body.ab2 .ab2-line li{grid-template-columns:56px 1fr;gap:0 26px}
-  html body.ab2 .ab2-line li::after{left:53px}
   html body.ab2 .ab2-facts{gap:22px}
 }
