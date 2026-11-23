@@ -1,8 +1,9 @@
 /* Puts the earth at night (earth.js) on the pages.
    Homepage: a layer over the film (#earthHost in .bgfx). After WHY NOW the page gives a stretch of scroll of its own
    (.asc-gap) to one movement: the view leaves the site, straight up, evenly, and does not stop until the whole earth
-   is in it. The film's camera does the first part (to 6 km, into the night); from its top frame on the earth layer
-   goes on with the same picture: the land round the city, the island, the globe. Cloud stands in separate puffs at
+   is in it. The film's camera does the first part (to 6 km, into the night: the last stretch of the way up's rise,
+   main.js; PRISM_STORY.climb names its frames, from WHY NOW's to its last, which is the day's top frame d0112); from
+   that top frame on the earth layer goes on with the same picture: the land round the city, the island, the globe. Cloud stands in separate puffs at
    every height on the way and is passed, never closed. The globe then shows the three places and their lines at TEAM,
    and at CONTACT moves to the middle with the logo at its centre; it does not fade out. Everything follows where
    WHY NOW, TEAM and CONTACT stand on the screen.

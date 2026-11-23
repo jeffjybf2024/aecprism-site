@@ -5,8 +5,13 @@
 // The words on the traces show when a role is chosen; before that the traces are lines of light.
 // The board can be held with the left button and moved, at any zoom.
 // The film behind is the page's own (main.js): this section is tall and its stage stays put; the film holds still for
-// that time (the .ovw-hold mark in the page) and turns on towards VISION afterwards. The board fades in as its stage
-// arrives and out before VISION.
+// that time (the .ovw-hold mark in the page) and turns on towards VISION afterwards.
+// The stage comes up as any content does: the title and the AEC PRISM logo, standing where AEC PRISM's chip will be.
+// The moment the stage is held the board grows out of the logo by itself, in three seconds: the chip's body round the
+// logo, then the traces out to the four phases, then the roles, their rows of work and the board's own dim traces.
+// Then it is the reader's to use. Whole, it leaves with the page when the stage lets go. The paper under it is fixed to the screen (not
+// to the stage, which moves while the section comes and goes), so it has no edge anywhere on the screen; the board's
+// own top and bottom fade out (overview.css), so neither has it.
 (function () {
   "use strict";
   var sec = document.getElementById("overview"), DATA = window.OVERVIEW_DATA, EN = window.OVERVIEW_EN || {};
@@ -20,7 +25,11 @@
   // Each quarter has a colour of its own, from the site's palette and its near neighbours: amber for development (the
   // land), blue for design (the drawing), teal for building, violet for operations. Chips are tinted with it, traces
   // and rows are drawn in it; within a row the three stretches are the same colour at three strengths.
-  var PCOL = ["214,150,54", "66,133,244", "38,160,148", "133,108,226"], STR = [0.4, 0.7, 1], STR_HOT = [0.62, 0.86, 1];
+  var PCOL = ["214,150,54", "66,133,244", "38,160,148", "133,108,226"], STR = [0.6, 0.74, 0.88], STR_HOT = [0.8, 0.92, 1];
+  // The colour is in the materials, as on a real board (render/chips.py): a phase's chip has a lid of anodised
+  // aluminium in it (qfp-<ph>.webp), a role's chip its pin-one dot and an etched line inked in it (soic-<ph>.webp), and
+  // the quarter's traces run under a thin solder mask tinted with it (the canvas, mask()).
+  var PKEY = ["dev", "des", "bld", "ops"];
   function deep(c) { return "rgb(" + c.split(",").map(function (v) { return Math.round(+v * 0.5 + 8); }).join(",") + ")"; } // the colour, dark enough to read as words
   var FONT = '"PRISM Text", "Noto Sans TC", sans-serif', MONO = '"JetBrains Mono", ui-monospace, Consolas, monospace';
   function tr(s) { return en ? (EN[s] || s) : s; }
@@ -31,15 +40,22 @@
   // as their words, so the board reads as something routed by hand, with room between its parts.
   var QUAD = [[-1, -1], [1, -1], [1, 1], [-1, 1]], PHASE = [[560, 370], [610, 330], [545, 395], [620, 345]];
   var STEP = [0, 170, 50, 215, 105], JIT = [0, -14, 16, -8, 10], PITCH = 300, ROW = 56, INDENT = [0, 30, 10, 40], FS = 16;
-  var chips = [], links = [], rows = [], idx = 0;
-  function chip(key, parent, depth, cls, x, y, w, h, html) {
+  var chips = [], links = [], rows = [], idx = 0, hover = null;
+  function chip(key, parent, depth, cls, x, y, w, h, html, q) {
     var el = document.createElement("button"); el.type = "button"; el.className = "ov-n " + cls;
     el.style.cssText = "left:" + (x - w / 2) + "px;top:" + (y - h / 2) + "px;width:" + w + "px;height:" + h + "px;--sd:" + (6 + (idx * 7 % 6) * 0.8) + "s;--fo:" + (-(idx * 1.37) % 9).toFixed(2) + "s";
-    el.innerHTML = '<span class="ov-f"><span>' + html + "</span></span>"; idx++;
+    // (the package, from straight above: assets/img/chips; its marking is the page's own type, over it; a metal lid
+    // has a glint of its own, .ov-gl, the size of the lid, which a light sweeping across it lights: glint())
+    el.innerHTML = '<img class="ov-pkg" src="assets/img/chips/' + (depth === 0 ? "root" : (depth === 1 ? "qfp-" : "soic-") + PKEY[q]) + '.webp" alt="">' +
+      (depth < 2 ? '<span class="ov-gl" aria-hidden="true"></span>' : "") +
+      '<span class="ov-f"><span>' + html + "</span></span>"; idx++;
     world.appendChild(el);
-    var n = { el: el, key: key, parent: parent, depth: depth, x: x, y: y, w: w, h: h, kids: [] };
+    var n = { el: el, key: key, parent: parent, depth: depth, x: x, y: y, w: w, h: h, kids: [], gl: el.querySelector(".ov-gl"), q: depth ? q : -1 };
+    // (pointed at: its quarter's whole path comes forward, the others step back; flow())
+    el.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") hover = n; });
+    el.addEventListener("pointerleave", function () { if (hover === n) hover = null; });
     if (parent) parent.kids.push(n);
-    el.addEventListener("click", function (e) { e.stopPropagation(); if (dragged) { dragged = false; return; } go(n === focus && n.parent ? n.parent : n); });
+    el.addEventListener("click", function (e) { e.stopPropagation(); if (playing()) return finish(); if (dragged) { dragged = false; return; } go(n === focus && n.parent ? n.parent : n); });
     chips.push(n);
     return n;
   }
@@ -52,29 +68,33 @@
     return [S, [lane - sx * d, S[1]], [lane, S[1] + sy * d], [lane, E[1] - sy * d], [lane + sx * d, E[1]], E];
   }
   function link(a, b, pts, o) { var l = { a: a, b: b, pts: pts, ph: (links.length * 0.37) % 1, sp: 0.1 + (links.length * 13 % 7) * 0.012, on: 0 }; for (var k in o) l[k] = o[k]; links.push(l); return l; }
-  function bundle(a, b, n, gap, mk, o) { for (var w = 0; w < n; w++) { var q = { lw: o.lw, col: o.col }; if (w !== Math.floor(n / 2)) q.quiet = true; link(a, b, mk((w - (n - 1) / 2) * gap), q); } }
+  function bundle(a, b, n, gap, mk, o) { for (var w = 0; w < n; w++) { var q = {}; for (var k in o) q[k] = o[k]; if (w !== Math.floor(n / 2)) q.quiet = true; link(a, b, mk((w - (n - 1) / 2) * gap), q); } }
 
-  var root = chip("AEC PRISM", null, 0, "root", 0, 0, 620, 620, '<img class="ov-mark" src="assets/img/logo-mark.png" alt=""><img class="ov-word" src="assets/img/logo-word.png" alt="AEC PRISM">');
+  var root = chip("AEC PRISM", null, 0, "root", 0, 0, 620, 620, '<img class="ov-mark ov-ph" src="assets/img/logo-mark.png" alt=""><img class="ov-word" src="assets/img/logo-word.png" alt="AEC PRISM"><i class="ov-fine">AP-26 · PRISM CORE<br>LOT 2611 · TAIWAN</i>');
+  // the logo apart from the face (in the face's own mark's place, which keeps the room for it): the brand's blue and white
+  root.el.insertAdjacentHTML("beforeend", '<span class="ov-logo" aria-hidden="true"><img class="ov-lw" src="assets/img/logo-mark.png" alt=""><img class="ov-lb0" src="assets/img/logo-mark.png" alt=""></span>');
   var EXT = { x: 0, y: 0 }; // how far the board reaches from the middle
   DATA.forEach(function (P, q) {
     var sx = QUAD[q][0], sy = QUAD[q][1], px = PHASE[q][0], py = PHASE[q][1];
-    var p = chip(P.n, root, 1, "phase", sx * px, sy * py, 300, 300, '<span class="ov-lb"></span><small></small>');
-    p.sx = sx; p.sy = sy; p.far = 0; p.wide = 0; p.count = P.roles.length; p.unit = "個角色"; p.col = PCOL[q]; p.el.style.setProperty("--c", p.col);
-    // five traces from AEC PRISM, side by side all the way
-    bundle(root, p, 5, 9, function (o) { return elbow([sx * 310, sy * (76 + o)], [sx * (px - 150), sy * (py + o)], sx * ((310 + px - 150) / 2 - o)); }, { lw: 1, col: PCOL[q] });
+    var p = chip(P.n, root, 1, "phase", sx * px, sy * py, 300, 300, '<span class="ov-lb"></span><small></small>', q);
+    p.sx = sx; p.sy = sy; p.qi = q; p.far = 0; p.wide = 0; p.count = P.roles.length; p.unit = "個角色"; p.col = PCOL[q]; p.el.style.setProperty("--c", p.col);
+    // The traces go down in three tiers (tier, the canvas draws each its own way): AEC PRISM to the phases, a bus of
+    // three broad gold-copper traces (1); a phase to its roles, two traces in the phase's colour (2); a role to its
+    // rows of work, one fine trace, the colour light (3).
+    bundle(root, p, 3, 15, function (o) { return elbow([sx * 310, sy * (76 + o)], [sx * (px - 150), sy * (py + o)], sx * ((310 + px - 150) / 2 - o)); }, { lw: 2.1, col: PCOL[q], tier: 1, q: q });
     var n = P.roles.length;
     P.roles.forEach(function (R, k) {
       var rx = 1040 + STEP[k], ry = 160 + PITCH * k + JIT[k];
-      var r = chip(R[0], p, 2, "role", sx * rx, sy * ry, 280, 96, '<span class="ov-lb"></span><small></small>');
-      r.sx = sx; r.sy = sy; r.rows = []; r.count = R[1].length; r.unit = "項工作"; r.col = PCOL[q]; r.el.style.setProperty("--c", r.col);
+      var r = chip(R[0], p, 2, "role", sx * rx, sy * ry, 280, 96, '<span class="ov-lb"></span><small></small>', q);
+      r.sx = sx; r.sy = sy; r.k = k; r.rows = []; r.count = R[1].length; r.unit = "項工作"; r.col = PCOL[q]; r.el.style.setProperty("--c", r.col);
       // the bus from the phase: the wires keep side by side through both turns; the farthest role takes the nearest lane
       var s0 = py + (k - (n - 1) / 2) * 30, out = ry > s0 ? 1 : -1, lane = out > 0 ? px + 190 + (n - 1 - k) * 16 : px + 190 + n * 16 + k * 16;
-      bundle(p, r, 3, 5, function (o) { return elbow([sx * (px + 150), sy * (s0 + out * o)], [sx * (rx - 140), sy * (ry + out * o)], sx * (lane - out * o)); }, { lw: 0.9, col: PCOL[q] });
+      bundle(p, r, 2, 7, function (o) { return elbow([sx * (px + 150), sy * (s0 + out * o)], [sx * (rx - 140), sy * (ry + out * o)], sx * (lane - out * o)); }, { lw: 1.25, col: PCOL[q], tier: 2, q: q, k: k });
       R[1].forEach(function (row, i) {
         var m = R[1].length, y = sy * ry + (i - (m - 1) / 2) * ROW, x0 = rx + 140 + 74 + INDENT[i % 4];
         var rw = { role: r, i: i, t: row, y: y, x0: x0, sx: sx, cuts: null };
         rows.push(rw); r.rows.push(rw);
-        rw.link = link(r, rw, elbow([sx * (rx + 140), sy * ry + (i - (m - 1) / 2) * 13], [sx * x0, y], sx * (rx + 140 + 26 + (1.5 - Math.abs(i - (m - 1) / 2)) * 9)), { lw: 0.8, row: rw, col: PCOL[q] });
+        rw.link = link(r, rw, elbow([sx * (rx + 140), sy * ry + (i - (m - 1) / 2) * 13], [sx * x0, y], sx * (rx + 140 + 26 + (1.5 - Math.abs(i - (m - 1) / 2)) * 9)), { lw: 0.8, row: rw, col: PCOL[q], tier: 3, q: q, k: k });
       });
       p.far = Math.max(p.far, ry + 150);
     });
@@ -146,8 +166,8 @@
       b.type = "button"; b.textContent = tr(n.key); b.addEventListener("click", function () { go(n); });
       li.appendChild(b); crumb.appendChild(li);
     });
-    hint.textContent = tr(PH ? (focus.depth === 0 ? "點任何一顆晶片，靠過去看。" : focus.depth === 1 ? "點一個角色看他的工作；點空白處退回全圖。" : "點空白處退回上一層。")
-      : focus.depth === 0 ? "點晶片靠過去看；按住左鍵可以拖動畫面。" : focus.depth === 1 ? "點角色看他的工作；按住左鍵拖動，點空白處退回。" : "按住左鍵拖動；點空白處退回上一層。");
+    hint.textContent = tr(focus.depth === 0 ? "點晶片放大・拖曳移動" : PH ? (focus.depth === 1 ? "點一個角色看他的工作；點空白處退回全圖。" : "點空白處退回上一層。")
+      : focus.depth === 1 ? "點角色看他的工作；按住左鍵拖動，點空白處退回。" : "按住左鍵拖動；點空白處退回上一層。");
     // a phone: the role's work as a sheet from the bottom
     if (PH && focus.depth === 2) {
       sheet.querySelector("h3").textContent = tr(focus.key); sheet.querySelector("p").textContent = tr(focus.parent.key) + " · " + focus.count + " " + tr(focus.unit);
@@ -162,13 +182,13 @@
   }
 
   // ---- drawing (screen pixels) ----
-  var V = { x: 0, y: 0, z: 0.3 }; // the view as drawn this frame (the camera, plus the drawing back as the board leaves)
+  var V = { x: 0, y: 0, z: 0.3 }; // the view as drawn this frame (the camera)
   function sx_(x) { return (x - V.x) * V.z + W / 2; }
   function sy_(y) { return (y - V.y) * V.z + H / 2; }
-  function poly(pts, r, n) {
-    n = n || pts.length; r = r > 0 ? r : 0; g.beginPath(); g.moveTo(sx_(pts[0][0]), sy_(pts[0][1]));
-    for (var i = 1; i < n - 1; i++) g.arcTo(sx_(pts[i][0]), sy_(pts[i][1]), sx_(pts[i + 1][0]), sy_(pts[i + 1][1]), r);
-    g.lineTo(sx_(pts[n - 1][0]), sy_(pts[n - 1][1]));
+  function poly(pts, r, n, c) {
+    c = c || g; n = n || pts.length; r = r > 0 ? r : 0; c.beginPath(); c.moveTo(sx_(pts[0][0]), sy_(pts[0][1]));
+    for (var i = 1; i < n - 1; i++) c.arcTo(sx_(pts[i][0]), sy_(pts[i][1]), sx_(pts[i + 1][0]), sy_(pts[i + 1][1]), r);
+    c.lineTo(sx_(pts[n - 1][0]), sy_(pts[n - 1][1]));
   }
   function seen(pts, m) {
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -180,9 +200,13 @@
     return pts[0];
   }
   // a band of light along a trace (lengths in board units): a tail that fades, a bright head
-  function band(l, u, tail, rgb, a, wid, glow) {
+  // a trace's length along the way (board units), kept until its points change
+  function lens(l) {
     if (!l.L) { l.L = [0]; for (var j = 1; j < l.pts.length; j++) l.L.push(l.L[j - 1] + Math.hypot(l.pts[j][0] - l.pts[j - 1][0], l.pts[j][1] - l.pts[j - 1][1])); }
-    var L = l.L, tot = L[L.length - 1], d1 = u * (tot + tail), d0 = d1 - tail, N = 6, prev = null;
+    return l.L[l.L.length - 1];
+  }
+  function band(l, u, tail, rgb, a, wid, glow) {
+    var tot = lens(l), L = l.L, d1 = u * (tot + tail), d0 = d1 - tail, N = 6, prev = null;
     g.lineWidth = wid; g.lineCap = "round";
     for (var i = 0; i <= N; i++) {
       var d = d0 + tail * i / N;
@@ -200,47 +224,356 @@
   }
   function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function sm(x) { x = c01(x); return x * x * (3 - 2 * x); }
+  function rv(x, a, d) { return sm((x - a) / d); } // 0 -> 1 as x goes from a to a + d
+
+  // ---- copper (screen px) ----
+  // A trace is copper with a little thickness: a soft shadow to the west (the film's sun is in the east), a dark edge, the
+  // copper, a bright ridge; its turns are 45 degrees (elbow), its ends pads with a via. Light still runs along some
+  // traces, but quietly, warm white, no glow.
+  var CU = "190,118,62", CU_D = "88,50,24", CU_H = "255,214,170", LIGHT = "255,228,190";
+  // The three tiers of traces, from AEC PRISM down (link tier):
+  //   1  AEC PRISM to the phases: the main bus, the broadest traces, bare gold-copper with a strong metal highlight
+  //      (a broad soft sheen and a fine bright ridge), like a power rail;
+  //   2  a phase to its roles: copper under a solder mask in the phase's colour, so the trace reads as that colour, well
+  //      saturated, with a dark edge and a light ridge along it; its pads at the ends are bare copper;
+  //   3  a role to its rows of work: finer, the same colour light and a little see-through.
+  // Each kind: dark edge, body, ridge (ha its strength), a second broad sheen (h2) on the bus only.
+  function tint(c, k) { return c.split(",").map(function (v) { return Math.round(+v + (255 - +v) * k); }).join(","); }
+  function shade(c, k) { return c.split(",").map(function (v) { return Math.round(+v * k); }).join(","); }
+  var CUC = { d: CU_D, b: CU, h: CU_H, ha: 0.7 }, GOLD = { d: "96,58,18", b: "206,150,74", h: "255,232,178", ha: 0.95, h2: "255,214,150" };
+  var T2 = PCOL.map(function (c) { return { d: shade(c, 0.42), b: c, h: tint(c, 0.6), ha: 0.8 }; });
+  var T3 = PCOL.map(function (c) { return { d: shade(c, 0.55), b: tint(c, 0.32), h: tint(c, 0.75), ha: 0.6 }; });
+  function trace(pts, w, a, n, dash, C) {
+    var r = 2.5 * V.z;
+    g.globalAlpha = a; if (dash) g.setLineDash(dash);
+    g.save(); g.translate(-Math.max(0.5, w * 0.45), Math.max(0.3, w * 0.2)); g.lineWidth = w * 1.25; g.strokeStyle = "rgba(20,14,8,.24)"; poly(pts, r, n); g.stroke(); g.restore();
+    poly(pts, r, n);
+    g.lineWidth = w + 1; g.strokeStyle = "rgba(" + C.d + ",.85)"; g.stroke();
+    g.lineWidth = w; g.strokeStyle = "rgb(" + C.b + ")"; g.stroke();
+    if (C.h2) { g.lineWidth = w * 0.62; g.strokeStyle = "rgba(" + C.h2 + ",.42)"; g.stroke(); }
+    g.lineWidth = Math.max(0.45, w * (C.h2 ? 0.22 : 0.3)); g.strokeStyle = "rgba(" + C.h + "," + C.ha + ")"; g.stroke();
+    if (dash) g.setLineDash([]);
+    g.globalAlpha = 1;
+  }
+  function copper(pts, w, a, n, dash) { trace(pts, w, a, n, dash, CUC); }
+  // a trace of the board by its tier: its look and its width on the screen (never thinner than its tier allows, so the
+  // order of the tiers holds when the view is far out)
+  function look(l) { return l.tier === 1 ? GOLD : l.tier === 2 ? T2[l.q] : T3[l.q]; }
+  function wid(l, z, k) { return Math.max(l.tier === 1 ? 2.2 : l.tier === 2 ? 1.5 : 0.9, l.lw * 4.6 * z * (k || 1)); }
+  // How far forward each quarter is (EM: 1, or 0.5 when another quarter is pointed at or chosen) and how much more
+  // (BO: 0..1, the one pointed at or chosen); eased each frame (flow())
+  var EM = [1, 1, 1, 1], BO = [0, 0, 0, 0], hotQ = -2;
+  function flow() {
+    var h = hover && hover.depth && play.done ? hover.q : focus.depth ? focus.q : -1;
+    for (var q = 0; q < 4; q++) {
+      EM[q] += ((h < 0 || h === q ? 1 : 0.5) - EM[q]) * (reduce ? 1 : 0.12);
+      BO[q] += ((h === q ? 1 : 0) - BO[q]) * (reduce ? 1 : 0.12);
+    }
+    // the chips of the quarters that step back fade with their traces (--fd, overview.css)
+    if (h !== hotQ || EM.some(function (v) { return v > 0.502 && v < 0.998; })) {
+      hotQ = h;
+      chips.forEach(function (n) {
+        if (!n.depth) return;
+        var s = EM[n.q] > 0.995 ? "" : (0.6 + 0.4 * (EM[n.q] - 0.5) / 0.5).toFixed(3);
+        if (s !== n.fd) { n.fd = s; if (s) n.el.style.setProperty("--fd", s); else n.el.style.removeProperty("--fd"); }
+      });
+    }
+  }
+  // The light that runs along the traces goes out from AEC PRISM tier by tier, in one breath every CYC seconds: down
+  // the bus (from 0 s), on from each phase to its roles as it arrives (from 1 s), on from each role along its rows
+  // (from 2 s); a little later round the quarters and down each phase's roles, so it reads as one current spreading.
+  // In each tier's own light: warm white on the gold, the phase's colour made light on the rest. No glow.
+  var CYC = 4.6;
+  function pulse(l, t) {
+    var k = 0.08 * l.q + (l.tier > 1 ? 0.07 * l.k : 0) + (l.tier === 3 ? 0.05 * l.row.i : 0);
+    return ((t * 0.001) % CYC - (l.tier - 1) - k) / (l.tier === 3 ? 1.5 : 1.25);
+  }
+  function runLight(l, t, w, a) {
+    if (reduce) return;
+    var u = pulse(l, t);
+    if (u <= 0 || u >= 1) return;
+    if (l.tier === 1) band(l, u, 220, "255,238,200", 0.62 * a, Math.max(1, w * 0.5), false);
+    else band(l, u, l.tier === 2 ? 170 : 140, tint(l.col, l.tier === 2 ? 0.72 : 0.6), (l.tier === 2 ? 0.7 : 0.6) * a, Math.max(0.9, w * 0.62), false);
+  }
+  // The solder mask: each quarter's traces below the bus (tiers 2 and 3; the bus is bare metal) lie in a thin coat
+  // tinted with its colour, a band a little wider than the traces. The bands are drawn solid on a canvas of their own
+  // (where a bundle's bands overlap they are one coat, not darker), then laid on the board at the mask's strength,
+  // under the traces; a quarter that steps back, its coat with it.
+  var mk = document.createElement("canvas"), mc = mk.getContext("2d"), MASK = 0.26;
+  function maskOf(l, e) {
+    if (l.tier === 1) return;
+    var lg = linkG(l, e);
+    if (lg <= 0 || !seen(l.pts, 40)) return;
+    var w = Math.max(3, (l.row ? 17 : 21) * V.z);
+    if (lg < 1) mc.setLineDash([lg * lens(l) * V.z, 1e6]);
+    mc.globalAlpha = EM[l.q]; mc.lineWidth = w; mc.strokeStyle = "rgb(" + l.col + ")"; poly(l.pts, 2.5 * V.z, 0, mc); mc.stroke();
+    if (lg < 1) mc.setLineDash([]);
+  }
+  function mask(e) {
+    mc.setTransform(DPR, 0, 0, DPR, 0, 0); mc.clearRect(0, 0, W, H); mc.lineJoin = "round"; mc.lineCap = "round";
+    links.forEach(function (l) { maskOf(l, e); });
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = MASK; g.drawImage(mk, 0, 0); g.restore();
+  }
+  function pad(x, y, r, a) {
+    g.globalAlpha = a;
+    g.fillStyle = "rgba(" + CU_D + ",.9)"; g.beginPath(); g.arc(x, y, r + 0.8, 0, 6.2832); g.fill();
+    g.fillStyle = "rgb(" + CU + ")"; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+    g.fillStyle = "rgba(" + CU_H + ",.55)"; g.beginPath(); g.arc(x + r * 0.28, y - r * 0.22, r * 0.42, 0, 6.2832); g.fill();
+    g.fillStyle = "rgba(28,18,10,.85)"; g.beginPath(); g.arc(x, y, r * 0.36, 0, 6.2832); g.fill(); // the via
+    g.globalAlpha = 1;
+  }
+
+  // ---- the top view behind, and the logo laid on the building ----
+  // The film's last picture before the overview is the opening's top view, north up, the finished building in it: from
+  // straight above its floors together are the logo. main.js holds the film on that frame (the way up's top view,
+  // manifest up) while the overview is up, cover-cropped as the opening's top view is (on a narrow screen the logo in
+  // the middle). The logo is laid exactly on the building: over the building's outline seen from above (manifest
+  // up.top.silhouette_box, the floors together; the logo keeps its own proportions, sized to that box), on the frame
+  // where main.js draws it (PRISM_STORY.frameRect()). Without the way up (?up=0, or its frames failing) the opening's own
+  // top view stands in (TOP.standIn: the empty lot with the logo painted on it, TOP.src), fixed to the window, the logo's
+  // outline (manifest intro.logo.world) at TOP.y through that frame's camera (TOP.frame).
+  var TOP = { src: "assets/story/i0105.jpg", frame: 105, y: 0.27, iw: 1600, ih: 900, standIn: false,
+    logo: [0.40193, 0.27716, 0.59807, 0.7341], over: null, measured: false }; // the logo's box in the frame (fractions), until the manifest is in
+  function topLogo() {
+    var ds = window.PRISM_STORY, m = ds && ds.manifest, I = m && m.intro, F = I && I.camera && I.camera.frames, c = F && F[TOP.frame];
+    if (TOP.measured) return TOP.logo;
+    // the way up's top view: the logo's box on the ground (for the crop, as main.js's) and over the building
+    var T = m && m.up && m.up.top, lb = T && T.logo_box, sb = T && T.silhouette_box;
+    if (ds && ds.up && Array.isArray(lb) && Array.isArray(sb)) {
+      var s = Math.sqrt((sb[2] - sb[0]) / (lb[2] - lb[0]) * (sb[3] - sb[1]) / (lb[3] - lb[1])), hw = (lb[2] - lb[0]) * s / 2, hh = (lb[3] - lb[1]) * s / 2;
+      var cx = (sb[0] + sb[2]) / 2, cy = (sb[1] + sb[3]) / 2;
+      TOP.logo = lb.slice(); TOP.over = [cx - hw, cy - hh, cx + hw, cy + hh]; TOP.measured = true; TOP.standIn = false;
+      return TOP.logo;
+    }
+    // (no way up: the stand-in, once the manifest is in)
+    if (m) TOP.standIn = true;
+    if (!c || !I.logo || !Array.isArray(I.logo.world)) return TOP.logo;
+    var sub = function (a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }, dot = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+    var nrm = function (a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    var crs = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+    var up = I.camera.up || [0, 1, 0], f = nrm(sub(c.t, c.p)), rr = nrm(crs(f, up)), u = crs(rr, f), k = 1 / Math.tan(c.fov * Math.PI / 360), sh = c.shift || [0, 0], asp = TOP.iw / TOP.ih;
+    var b = [1e9, 1e9, -1e9, -1e9];
+    I.logo.world.forEach(function (pl) {
+      pl.forEach(function (X) {
+        var d = sub([X[0], TOP.y, X[2]], c.p), zz = dot(d, f); if (!(zz > 0.01)) return;
+        var x = (k / asp * dot(d, rr) / zz - 2 * sh[0] + 1) / 2, y = (1 - (k * dot(d, u) / zz - 2 * sh[1] * asp)) / 2;
+        b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+      });
+    });
+    if (b[2] > b[0]) TOP.logo = b;
+    TOP.measured = true;
+    return TOP.logo;
+  }
+  // the frame's place on the screen (viewport px) and the logo's box in it: where main.js draws the top view while it is
+  // on screen; otherwise the same cover crop worked out here (the logo's middle in the middle of a narrow screen)
+  function topRect() {
+    var VW = innerWidth, VH = innerHeight, s = Math.max(VW / TOP.iw, VH / TOP.ih), w = TOP.iw * s, h = TOP.ih * s, L = topLogo(), O = TOP.over || L;
+    var cx = (L[0] + L[2]) / 2, cy = (L[1] + L[3]) / 2;
+    var fx = w - VW > 0.5 ? c01((VW / 2 - cx * w) / (VW - w)) : 0.5, fy = h - VH > 0.5 ? c01((VH / 2 - cy * h) / (VH - h)) : 0.5;
+    var x = (VW - w) * fx, y = (VH - h) * fy, ds = window.PRISM_STORY;
+    var F = !TOP.standIn && ds && ds.up && ds.seq === "u" && ds.seqFrame === ds.up.top && ds.frameRect ? ds.frameRect() : null;
+    if (F && F.w > 1) { x = F.x; y = F.y; w = F.w; h = F.h; }
+    return { x: x, y: y, w: w, h: h, logo: { x: x + O[0] * w, y: y + O[1] * h, w: (O[2] - O[0]) * w, h: (O[3] - O[1]) * h } };
+  }
+  var topEl = document.createElement("img"), topWash = document.createElement("i"), logo0 = document.createElement("img"), topK = "";
+  topEl.className = "ovw-top"; topEl.alt = ""; topEl.decoding = "async";
+  topWash.className = "ovw-topwash";
+  logo0.className = "ovw-logo0"; logo0.alt = ""; logo0.src = "assets/img/logo-mark.png";
+  pin.insertBefore(topWash, pin.firstChild); pin.insertBefore(topEl, topWash); pin.insertBefore(logo0, scene);
+  function layoutTop() {
+    var R = topRect(), L = R.logo, key = innerWidth + "x" + innerHeight + ":" + TOP.measured + TOP.standIn + ":" + L.x.toFixed(1) + "," + L.y.toFixed(1) + "," + L.w.toFixed(1);
+    if (key === topK) return;
+    topK = key;
+    if (TOP.standIn && !topEl.src) topEl.src = TOP.src; // (the stand-in's picture only when it is used)
+    topEl.style.cssText = "left:" + R.x.toFixed(1) + "px;top:" + R.y.toFixed(1) + "px;width:" + R.w.toFixed(1) + "px;height:" + R.h.toFixed(1) + "px" + (TOP.standIn ? "" : ";display:none");
+    logo0.style.cssText = "left:" + L.x.toFixed(2) + "px;top:" + L.y.toFixed(2) + "px;width:" + L.w.toFixed(2) + "px;height:" + L.h.toFixed(2) + "px";
+  }
+
+  // ---- the board grows by itself (seconds since it began, e: 0..DUR) ----
+  // As the section comes in, the top view comes up behind (the building), the logo is laid on the building and the
+  // building recedes under paper, the flat logo left (scroll). The moment the stage is held the board grows out of that
+  // logo, once, in time, not with the scroll: 0-0.6 s AEC PRISM's package round the logo, the view drawing back from
+  // the logo's size on the building to the board's own (to 1.5 s); 0.6-1.8 s the traces out to the four phases, one after
+  // the other (clockwise), each phase as its traces reach it; 1.8-3 s the buses to the roles, the roles as their buses
+  // reach them, their rows of work, the board's dim traces. Then the board is whole and the chips answer the pointer
+  // (a click while it grows finishes it at once). Leaving before it has finished, it is finished first: it never goes
+  // away half grown. Once the section has gone off the screen, coming back grows it again. When the stage lets go it
+  // leaves with the page, whole. Less motion: whole from the start.
+  var DUR = 3;
+  var play = { t0: -1, done: false, freeze: null }; // t0: when it began (-1: not yet); freeze: a fixed time (testing)
+  function playing() { return !play.done && play.t0 >= 0; }
+  function finish() { play.done = true; render(); }
+  // how far a chip has come (AEC PRISM: its logo is there from the start; its body grows in rootGrow)
+  function chipA(n, e) {
+    if (!n.depth) return 1;
+    if (n.depth === 1) return rv(e, 0.82 + 0.3 * n.qi, 0.14);
+    return rv(e, 2.08 + 0.03 * n.parent.qi + 0.03 * n.k, 0.14);
+  }
+  // how much of a trace has lit (0..1, from its start; eased), tier by tier, each tier whole before the next begins:
+  // the bus to each phase in turn (0.6-1.8 s), then the phases' traces to their roles (1.8-2.3 s), then the rows (2.33-3 s)
+  function linkG(l, e) {
+    if (l.row) { var R = l.row.role; return rv(e, 2.33 + 0.03 * R.parent.qi + 0.03 * R.k, 0.45); }
+    if (l.a === root) return rv(e, 0.6 + 0.3 * l.b.qi, 0.3);
+    return rv(e, 1.8 + 0.03 * l.a.qi + 0.03 * l.b.k, 0.3);
+  }
+  // AEC PRISM's chip round its logo: the logo stands apart from the package (.ov-logo, where the lid's own mark would be,
+  // so it never moves), the package grows round it from the logo's size and comes up, the logo turns from the brand's
+  // blue to etched in the lid. (--body, --grow, --etch on the chip; overview.css)
+  var logo = null;
+  function placeLogo() {
+    var ph = root.el.querySelector(".ov-ph"), x = 0, y = 0, el = ph;
+    if (!ph || !ph.offsetWidth) return false;
+    while (el && el !== root.el) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+    var w = ph.offsetWidth, h = ph.offsetHeight;
+    logo = { x: x, y: y, w: w, h: h, s0: Math.min(1, Math.max(w, h) / Math.min(root.w, root.h) + 0.08) };
+    var lg = root.el.querySelector(".ov-logo");
+    lg.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px";
+    root.el.querySelector(".ov-pkg").style.transformOrigin = (x + w / 2 + 50) + "px " + (y + h / 2 + 50) + "px"; // (the package's picture reaches 50 past the chip)
+    return true;
+  }
+  var rootK = "";
+  function rootGrow(e) {
+    if (!logo && !placeLogo()) return;
+    var b = rv(e, 0, 0.6), s = b >= 0.999 ? 1 : logo.s0 + (1 - logo.s0) * b, key = b.toFixed(3) + "|" + rv(e, 0.15, 0.4).toFixed(3);
+    if (key === rootK) return;
+    rootK = key;
+    var st = root.el.style;
+    st.setProperty("--body", b.toFixed(3)); st.setProperty("--grow", s.toFixed(4));
+    st.setProperty("--etch", rv(e, 0.15, 0.4).toFixed(3));
+  }
+  // A glint on the metal lids (AEC PRISM's and the phases'): a faint band of light across the lid, the lid's own size
+  // (.ov-gl, overview.css), where it falls moving as a reflection does when the eye moves: with the pointer across the
+  // screen (each lid at its own place, so it passes from one to the next) and with the scroll while the stage is held.
+  // Without a pointer (a phone) only the scroll moves it. Less motion: none.
+  var ptr = { x: -1, y: -1 }, TOPW = [0.34, 0.16];
+  addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") { ptr.x = e.clientX; ptr.y = e.clientY; } }, { passive: true });
+  function glint(q) {
+    if (reduce) return;
+    var r = scene.getBoundingClientRect(), mx = ptr.x < 0 ? W / 2 : ptr.x - r.left, my = ptr.y < 0 ? H / 2 : ptr.y - r.top;
+    chips.forEach(function (n) {
+      if (!n.gl) return;
+      var cx = sx_(n.x), cy = sy_(n.y);
+      var p = 0.5 + (cx - mx) / W * 1.15 + (cy - my) / H * 0.35 + (q - 0.35) * 0.8;
+      n.glp = n.glp === undefined ? p : n.glp + (p - n.glp) * 0.14;
+      var s = (n.glp * 100).toFixed(1);
+      if (s !== n.gls) { n.gls = s; n.gl.style.backgroundPosition = s + "% 0"; }
+    });
+  }
+  var cssV = {}, homed = false;
+  function setVar(name, v) { var s = v >= 0.999 ? "1" : v.toFixed(3); if (cssV[name] !== s) { cssV[name] = s; pin.style.setProperty(name, s); } }
 
   function frame(t) {
     requestAnimationFrame(frame);
-    // the board comes up as its stage arrives and is gone again in the last stretch of its stay, before VISION's words
-    var r = sec.getBoundingClientRect(), vh = innerHeight, span = Math.max(1, sec.offsetHeight - vh);
-    // Leaving is a move, not a cut: over the last 45% of the stay (most of a screen of scroll) the board draws back
-    // and drifts up, its traces go dark first, and the chips fade after them.
-    var out = sm((-r.top / span - 0.55) / 0.45);
-    vis = sm((0.5 * vh - r.top) / (0.42 * vh)) * (1 - sm((out - 0.3) / 0.7));
-    if (vis < 0.004) {
-      if (shown) { shown = false; pin.style.visibility = "hidden"; if (focus !== root) go(root); cam.x = tgt.x; cam.y = tgt.y; cam.z = tgt.z * 0.9; ta = 0; }
+    var r = sec.getBoundingClientRect(), vh = innerHeight || 1, X1 = Math.max(1, sec.offsetHeight - pin.offsetHeight) / vh;
+    var q = -r.top / vh;
+    // The paper over the film (full screen, no edge) comes in as the section does and thins away once the stage has
+    // let go, while the board goes up with the page. Less motion: no growing; the stage fades in as it comes up.
+    var out = 1 - rv(q, X1 - 0.05, 0.55), wash = rv(q, -0.5, 0.5) * out, pr = pin.getBoundingClientRect();
+    vis = reduce ? rv(q, -0.7, 0.5) : 1;
+    if (reduce) wash = out;
+    if (!(pr.bottom > 0 && pr.top < vh) && wash < 0.004 || vis < 0.004) {
+      vis = 0;
+      // (gone from the screen: next time it grows again)
+      if (shown) { shown = false; pin.style.visibility = "hidden"; scene.classList.add("busy"); play.t0 = -1; play.done = false; if (focus !== root) go(root); cam.x = tgt.x; cam.y = tgt.y; cam.z = tgt.z; ta = 0; }
       return;
     }
     if (!shown) { shown = true; pin.style.visibility = ""; }
-    pin.style.opacity = vis >= 0.996 ? "" : vis.toFixed(3);
+    pin.style.opacity = vis < 0.996 ? vis.toFixed(3) : "";
+    setVar("--ovw-wash", wash);
+    layoutTop();
+    // Growing: it begins the moment the stage is held; near the stage letting go (or past it already) it is whole at once
+    var late = q > X1 - 0.35;
+    if (reduce) play.done = true;
+    if (!play.done && (late || play.t0 < 0 && q >= -0.002)) { if (late) finish(); else { play.t0 = t; go(root); } }
+    var e = play.done ? DUR : play.t0 < 0 ? 0 : play.freeze !== null ? play.freeze : (t - play.t0) / 1000;
+    if (e >= DUR && !play.done) finish();
+    e = Math.min(DUR, e);
+    // the pointer: nothing before it begins (only the logo is there); while it grows a click finishes it (the chips'
+    // and the board's own handlers); the hint once it is whole
+    var busy = !play.done && play.t0 < 0;
+    if (busy !== scene.classList.contains("busy")) scene.classList.toggle("busy", busy);
+    if (play.done !== hint.classList.contains("on")) hint.classList.toggle("on", play.done);
+    // the entry (scroll): the top view comes up behind as the section does, the logo is laid on the building and the
+    // building recedes under paper; once the board has begun, its own logo has taken over from the laid one
+    var started = play.done || play.t0 >= 0;
+    setVar("--ovw-top", TOP.standIn ? rv(q, -1, 0.4) * out : 0);
+    setVar("--ovw-logo0", started ? 0 : rv(q, -0.6, 0.4));
+    // close to the stage letting go the view goes home to the whole board (once; a chip chosen or the board dragged),
+    // so it leaves with the page whole
+    if (q > X1 - 0.3) { if (!homed) { homed = true; go(root); } } else if (q < X1 - 0.4) homed = false;
 
     var k = reduce ? 1 : 0.085;
     cam.x += (tgt.x - cam.x) * k; cam.y += (tgt.y - cam.y) * k; cam.z += (tgt.z - cam.z) * k; tilt += (tiltT - tilt) * 0.07;
     ta += ((focus.depth === 2 ? 1 : 0) - ta) * (reduce ? 1 : 0.09);
-    // what is drawn: the view, drawn back and lifted a little as the board leaves
-    V.z = cam.z * (1 - 0.16 * out); V.x = cam.x; V.y = cam.y + out * 150 / V.z;
-    var z = V.z, la = 1 - sm(out * 1.5);
-    fx.style.opacity = la >= 0.996 ? "" : la.toFixed(3);
+    // What is drawn: the camera's view; while the board grows, from the view that puts AEC PRISM's logo exactly on the
+    // logo laid on the building (its size there, its place) to the camera's, evenly in the scale's logarithm (ez), and
+    // the board's tilt only as it draws back (it lies flat on the picture at first)
+    V.z = cam.z; V.x = cam.x; V.y = cam.y;
+    var tf = 1;
+    if (!play.done && (logo || placeLogo())) {
+      var ez = play.t0 < 0 ? 0 : rv(e, 0.1, 1.4); tf = ez;
+      if (ez < 0.9995) {
+        var T0 = topRect().logo, lx = -root.w / 2 + logo.x + logo.w / 2, ly = -root.h / 2 + logo.y + logo.h / 2;
+        var zs = T0.w / logo.w, ox = T0.x + T0.w / 2 - pr.left, oy = T0.y + T0.h / 2 - pr.top; // (the laid logo's middle, on the stage)
+        var ex = (lx - cam.x) * cam.z + W / 2, ey = (ly - cam.y) * cam.z + H / 2;
+        V.z = zs * Math.pow(cam.z / zs, ez);
+        V.x = lx - (ox + (ex - ox) * ez - W / 2) / V.z; V.y = ly - (oy + (ey - oy) * ez - H / 2) / V.z;
+      }
+    }
+    // (the building recedes under a little paper while the logo is laid on it, less once the board has drawn back
+    // from it: the city stays in sight behind the board)
+    setVar("--ovw-topw", (TOPW[0] + (TOPW[1] - TOPW[0]) * tf) * rv(q, -0.5, 0.5) * out);
+    var z = V.z;
     world.style.transform = "translate(" + (W / 2).toFixed(2) + "px," + (H / 2).toFixed(2) + "px) scale(" + z.toFixed(5) + ") translate(" + (-V.x).toFixed(2) + "px," + (-V.y).toFixed(2) + "px)";
-    tiltEl.style.transform = "rotateX(" + (tilt + (reduce ? 0 : Math.sin(t * 0.0003) * 0.5)).toFixed(3) + "deg)";
+    tiltEl.style.transform = "rotateX(" + ((tilt + (reduce ? 0 : Math.sin(t * 0.0003) * 0.5)) * tf).toFixed(3) + "deg)";
+    rootGrow(e);
+    glint(q);
+    // While the stage's top or bottom is on the screen (coming up, going away) the board fades out over EF px inside
+    // it, so it is never cut across: the bands, in the stage's pixels, eased in as the edge comes onto the screen
+    var EF = 90, ft = EF * c01(pr.top / EF), fb = pr.height + EF * (1 - c01((vh - pr.bottom) / EF));
+    chips.forEach(function (n) {
+      var ca = n.depth ? chipA(n, e) : started ? 1 : 0, c0 = sy_(n.y - n.h / 2), c1 = sy_(n.y + n.h / 2);
+      // (AEC PRISM while it grows: its package is still round the logo, so the logo's box is what may meet the edge;
+      // at first the view has the logo at its size on the building, and the whole chip's box would run off the screen)
+      if (!n.depth && !play.done && logo) { c0 = sy_(-root.h / 2 + logo.y); c1 = sy_(-root.h / 2 + logo.y + logo.h); }
+      if (ca > 0) ca *= c01((c0 - ft + EF) / EF) * c01((fb - c1) / EF);
+      var s = ca >= 0.999 ? "" : ca.toFixed(3), sc = n.depth ? chipA(n, e) : 1;
+      if (s + sc === n.ca) return;
+      n.ca = s + sc;
+      if (n.depth) n.el.style.setProperty("--ca", s || "1"); else n.el.style.opacity = s;
+      n.el.style.transform = sc < 0.999 ? "scale(" + (0.55 + 0.45 * sc).toFixed(3) + ")" : ""; n.el.style.visibility = ca < 0.002 ? "hidden" : "";
+    });
 
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
     g.lineJoin = "round"; g.lineCap = "round";
-    g.lineWidth = Math.max(0.7, 1.4 * z); g.strokeStyle = "rgba(" + INK + ",.075)";
-    deco.forEach(function (d) { if (!seen(d.pts, 20)) return; poly(d.pts, 14 * z); g.stroke(); if (d.lit && !reduce) band(d, ((t * 0.001 * d.sp + d.ph) % 1) * 1.5 - 0.1, 240, "63,125,255", 0.3, Math.max(1, 2.2 * z)); });
+    // the board's own traces, thin and dim, so it is not empty between the chips (bare copper, below every tier)
+    var da = rv(e, 1.8, 1.2);
+    if (da > 0.004) deco.forEach(function (d) {
+      if (!seen(d.pts, 20)) return;
+      copper(d.pts, Math.max(0.7, 2.2 * z), 0.26 * da);
+      if (d.lit && !reduce) { g.globalAlpha = da; band(d, ((t * 0.001 * d.sp + d.ph) % 1) * 1.5 - 0.1, 240, LIGHT, 0.14, Math.max(0.8, 1.8 * z)); g.globalAlpha = 1; }
+    });
 
-    // the traces between the chips, in their quarter's colour (full strength on the way to the chosen chip); light along them
-    links.forEach(function (l) {
-      l.on += ((l.path ? 1 : 0) - l.on) * 0.1;
-      if (l.row || !seen(l.pts, 30)) return;
-      var warm = l.on > 0.5;
-      g.lineWidth = Math.max(0.75, (l.lw + (warm ? 0.5 : 0)) * 2 * z);
-      g.strokeStyle = "rgba(" + l.col + (warm ? ",1)" : ",.55)");
-      poly(l.pts, 12 * z); g.stroke();
-      var e = l.pts[l.pts.length - 1]; g.fillStyle = "rgba(" + l.col + (warm ? ",1)" : ",.8)"); g.beginPath(); g.arc(sx_(e[0]), sy_(e[1]), Math.max(1.2, 3.4 * z), 0, 6.2832); g.fill();
-      if (!reduce && !l.quiet) band(l, ((t * 0.001 * l.sp + l.ph) % 1) * 1.7 - 0.2, 150, l.col, warm ? 1 : 0.9, Math.max(1.3, (warm ? 3.4 : 2.8) * z), warm);
+    // the quarters' solder mask, under their traces
+    flow();
+    mask(e);
+    // the traces between the chips, tiers 1 and 2 (the rows, tier 3, below), the bus last so it lies over the rest;
+    // on the way in a trace lights from its start: a dash as long as the part that has come. A quarter pointed at or
+    // chosen: its traces a little broader and brighter; the others step back (EM, BO: flow())
+    [2, 1].forEach(function (tier) {
+      links.forEach(function (l) {
+        if (l.tier !== tier || !seen(l.pts, 30)) return;
+        var lg = linkG(l, e);
+        if (lg <= 0) return;
+        var em = EM[l.q], bo = BO[l.q], w = wid(l, z, 1 + 0.18 * bo), a = em * (l.quiet ? 0.9 : 1);
+        trace(l.pts, w, a, 0, lg < 1 ? [lg * lens(l) * z, 1e6] : null, look(l));
+        if (lg < 1) return;
+        // the ends: bare copper pads (the bus's gold)
+        var e2 = l.pts[l.pts.length - 1], r = Math.max(tier === 1 ? 1.8 : 1.4, (tier === 1 ? 5.6 : 4.4) * z);
+        pad(sx_(e2[0]), sy_(e2[1]), r, em);
+        if (tier === 2) { var e1 = l.pts[0]; pad(sx_(e1[0]), sy_(e1[1]), r * 0.85, em); }
+        if (!l.quiet) runLight(l, t, w, em * (1 + 0.3 * bo));
+      });
     });
 
     // the work of each role: one trace out of the chip, in its quarter's colour, its three stretches at three strengths (what has to be
@@ -251,35 +584,51 @@
       var l = rw.link, c = rw.cuts; if (!c) return;
       var xa = sx_(rw.sx * c[0]), xb = sx_(rw.sx * c[3]), y = sy_(rw.y);
       if (Math.max(xa, xb) < -60 || Math.min(xa, xb) > W + 60 || y < -40 || y > H + 40) return;
-      var hot = rw.role === focus, lw = Math.max(0.8, (hot ? 2 : 1.5) * z), col = l.col, st = hot ? STR_HOT : STR, dk = deep(col);
-      // from the chip to where the words begin
-      g.lineWidth = lw; g.strokeStyle = "rgba(" + col + "," + st[0] + ")"; poly(l.pts, 12 * z, l.elb); g.stroke();
+      var hot = rw.role === focus, em = EM[l.q], bo = BO[l.q], lw = Math.max(0.9, (hot ? 3.4 : 2.8) * z * (1 + 0.15 * bo)), col = l.col, st = hot ? STR_HOT : STR, dk = deep(col), ga = em;
+      // (tier 3: the phase's colour made light; the chosen role's rows in the full colour of tier 2)
+      var C = hot ? T2[l.q] : T3[l.q];
+      var lg = linkG(l, e);
+      if (lg <= 0) return;
+      // (still coming: the whole way out to the row's end, as far as it has come)
+      if (lg < 1) { trace(l.pts, lw, st[0] * em, 0, [lg * lens(l) * z, 1e6], C); return; }
+      // from the chip to where the words begin; then the three stretches, thicker and stronger outwards, a bare copper
+      // pad at each joint
+      trace(l.pts, lw, st[0] * em, l.elb, null, C);
       for (var s = 0; s < 3; s++) {
-        var x0 = sx_(rw.sx * c[s]), x1 = sx_(rw.sx * c[s + 1]);
-        if (hot) { g.save(); g.shadowColor = "rgba(" + col + ",.9)"; g.shadowBlur = 10 * Math.min(1, z + 0.3); }
-        g.lineWidth = lw * (1 + s * 0.25); g.strokeStyle = "rgba(" + col + "," + st[s] + ")"; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
-        // the joint where one stretch hands over to the next
-        g.fillStyle = "rgb(" + col + ")"; g.globalAlpha = st[s]; g.beginPath(); g.arc(x0, y, Math.max(1.3, (hot ? 4.6 : 3.6) * z), 0, 6.2832); g.fill(); g.globalAlpha = 1;
-        if (hot) g.restore();
+        var x0 = sx_(rw.sx * c[s]);
+        trace([[rw.sx * c[s], rw.y], [rw.sx * c[s + 1], rw.y]], lw * (1 + s * 0.25), st[s] * em, 0, null, C);
+        pad(x0, y, Math.max(1.3, (hot ? 5 : 4.2) * z), st[s] * em);
         if (ta > 0.01) {
           var right = rw.sx > 0, tag = s === 0 ? "0" + (rw.i + 1) : s === 1 ? "AI" : "→";
-          // (a soft halo of paper round the words: they stand over the film)
+          // (a soft patch of paper behind the words, only there: the city shows through the rest of the board. Only
+          // its blurred shadow is drawn, the shape itself far off the canvas, so it has no edge)
+          g.font = text;
+          var bw = (34 + 10) * z + g.measureText(tr(rw.t[s])).width, bx = right ? x0 + 4 * z : x0 - 4 * z - bw;
+          g.save(); g.globalAlpha = ta * (hot ? 0.92 : 0.78) * ga; g.fillStyle = "#000"; g.shadowColor = "rgba(246,244,238,.9)";
+          g.shadowBlur = 14 * DPR; g.shadowOffsetX = 1e4 * DPR; g.fillRect(bx - 1e4, y - 25 * z, bw, 21 * z); g.restore();
+          // (and a halo round them)
           g.save(); g.shadowColor = "rgba(246,244,238,.95)"; g.shadowBlur = 7;
-          g.globalAlpha = ta * (hot ? 1 : 0.8); g.textAlign = right ? "left" : "right";
+          g.globalAlpha = ta * (hot ? 1 : 0.8) * ga; g.textAlign = right ? "left" : "right";
           g.font = mono; g.fillStyle = dk; g.fillText(tag, x0 + (right ? 12 : -12) * z, y - 9 * z);
           g.font = text; g.fillStyle = s === 0 ? "rgb(" + INK + ")" : dk; g.fillText(tr(rw.t[s]), x0 + (right ? 38 : -38) * z, y - 8.5 * z);
           g.restore();
         }
       }
       // where the row ends: what you get
-      g.fillStyle = "rgb(" + col + ")"; g.beginPath(); g.arc(xb, y, Math.max(1.5, (hot ? 5.4 : 4.2) * z), 0, 6.2832); g.fill();
-      if (!reduce) {
-        var u = ((t * 0.001 * l.sp * 1.5 + l.ph) % 1) * 1.6 - 0.15;
-        band(l, u, 170, col, hot ? 1 : 0.85, Math.max(1.3, (hot ? 3.6 : 2.6) * z), hot);
-        if (hot) band(l, (u + 0.45) % 1.6 - 0.15, 120, col, 0.9, Math.max(1.3, 3 * z), true);
-      }
+      pad(xb, y, Math.max(1.5, (hot ? 5.8 : 4.8) * z), em);
+      runLight(l, t, lw, em * (hot ? 1.25 : 1));
+      g.globalAlpha = 1;
     });
     g.textAlign = "left";
+    // (the canvas's own share of the fade at the stage's top and bottom)
+    if (ft > 0.5 || fb < H + EF - 0.5) {
+      g.save(); g.globalCompositeOperation = "destination-out";
+      var gt = g.createLinearGradient(0, ft - EF, 0, ft); gt.addColorStop(0, "#000"); gt.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gt; g.fillRect(0, -2, W, ft + 2);
+      var gb = g.createLinearGradient(0, fb - EF, 0, fb); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "#000");
+      g.fillStyle = gb; g.fillRect(0, fb - EF, W, H - fb + EF + 2);
+      g.restore();
+    }
     drawMini();
   }
 
@@ -302,15 +651,16 @@
   });
 
   function size() {
-    W = pin.clientWidth || innerWidth; H = pin.clientHeight || innerHeight; PH = W < 760; DPR = Math.min(2, window.devicePixelRatio || 1);
-    fx.width = Math.round(W * DPR); fx.height = Math.round(H * DPR);
+    W = scene.clientWidth || innerWidth; H = scene.clientHeight || innerHeight;
+    logo = null; rootK = ""; topK = ""; PH = W < 760; DPR = Math.min(2, window.devicePixelRatio || 1);
+    fx.width = mk.width = Math.round(W * DPR); fx.height = mk.height = Math.round(H * DPR);
   }
   function go(n) { focus = n; render(); }
   function relang() { en = document.documentElement.lang === "en"; label(); measure(); render(); }
-  scene.addEventListener("click", function () { if (dragged) { dragged = false; return; } if (focus.parent) go(focus.parent); });
+  scene.addEventListener("click", function () { if (playing()) return finish(); if (dragged) { dragged = false; return; } if (focus.parent) go(focus.parent); });
   // holding the left button (or a finger, sideways) moves the board, at any zoom; a press that does not move is a click
   scene.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || playing()) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: tgt.x, cy: tgt.y, on: false }; dragged = false;
   });
   addEventListener("pointermove", function (e) {
@@ -327,11 +677,13 @@
   addEventListener("resize", function () { size(); render(); });
   // the page's language (main.js sets it on <html>)
   if (window.MutationObserver) new MutationObserver(relang).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  // for testing: PRISM_OVERVIEW.go("開發") or .go("開發", "建築師") or .go()
-  window.PRISM_OVERVIEW = { go: function (p, r) { var a = root.kids.filter(function (k) { return k.key === p; })[0]; var b = a && r ? a.kids.filter(function (k) { return k.key === r; })[0] : null; go(b || a || root); }, state: function () { return { depth: focus.depth, vis: +vis.toFixed(3), z: +cam.z.toFixed(3), words: +ta.toFixed(2) }; } };
+  // for testing: PRISM_OVERVIEW.go("開發") or .go("開發", "建築師") or .go(); .freeze(1.4) / .freeze(null)
+  window.PRISM_OVERVIEW = { go: function (p, r) { var a = root.kids.filter(function (k) { return k.key === p; })[0]; var b = a && r ? a.kids.filter(function (k) { return k.key === r; })[0] : null; go(b || a || root); }, state: function () { return { depth: focus.depth, vis: +vis.toFixed(3), z: +cam.z.toFixed(3), words: +ta.toFixed(2), grown: play.done ? DUR : play.t0 < 0 ? 0 : +Math.min(DUR, play.freeze !== null ? play.freeze : (performance.now() - play.t0) / 1000).toFixed(2), done: play.done }; },
+    // (for testing: hold the growing at a time in seconds, or null to let it run)
+    freeze: function (sec) { play.freeze = typeof sec === "number" ? sec : null; } };
 
-  focus = root; pin.style.visibility = "hidden"; size(); relang();
-  cam.x = tgt.x; cam.y = tgt.y; cam.z = tgt.z * 0.9;
+  focus = root; pin.style.visibility = "hidden"; scene.classList.add("busy"); size(); relang();
+  cam.x = tgt.x; cam.y = tgt.y; cam.z = tgt.z;
   requestAnimationFrame(frame);
   // the rows are as long as their words: measure again once the type is in
   if (document.fonts && document.fonts.load) document.fonts.load(FS + 'px "PRISM Text"').then(function () { measure(); render(); });

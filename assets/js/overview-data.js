@@ -110,6 +110,7 @@ window.OVERVIEW_DATA = [
 window.OVERVIEW_EN = {
   "開發": "Develop", "設計": "Design", "營造": "Build", "營運": "Operate",
   "個角色": "roles", "項工作": "tasks",
+  "點晶片放大・拖曳移動": "Click a chip to zoom · drag to move",
   "點任何一顆晶片，靠過去看。": "Click any chip to move in on it.",
   "點一個角色看他的工作；點空白處退回全圖。": "Click a role to see its work; click empty space to go back to the whole board.",
   "點空白處退回上一層。": "Click empty space to go back a level.",

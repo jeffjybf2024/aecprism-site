@@ -1,0 +1,6 @@
+{
+  "note": "Route B: hyper-real stills made from the renders by an image model (GPT image_gen through Codex), 1600x900 JPEG q90 by render/jpg-fit.py. services: the services' frame -> still (shown when the film rests on that frame). up: the way up's frame (main.js upL: 0 = the services' last frame, 89 = the top view, 89 + n = rise frame n) -> still (moved to the camera's place and crossfaded). fade: the way up's frames over which the stills hand back to the renders. Partial set: GPT stopped at its workspace spend cap on 2026-11-20 after 8 stills.",
+  "services": { "450": "s0450.jpg", "480": "s0480.jpg", "516": "s0516.jpg", "546": "s0546.jpg", "624": "s0624.jpg", "754": "s0754.jpg" },
+  "up": { "89": "a0089.jpg", "97": "r0008.jpg" },
+  "fade": [97, 106]
+}

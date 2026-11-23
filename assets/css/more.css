@@ -61,6 +61,21 @@ body.veil-on .metrics,body.veil-on .whynow{background:transparent}
 /* why now */
 .whynow{padding:160px 0}
 .wn-body{display:grid;gap:26px;max-width:760px}
+/* on a wide screen the words end left of the building, which stands small in the middle of the frame here (the way
+   up at WHY NOW: about 43-46% across) */
+@media (min-width:821px){#why-now .wn-body{max-width:min(520px,31vw)}}
+
+/* VISION, IMPACT and WHY NOW stand over the way up (main.js): straight above the building, which is in the middle of
+   the picture and largest at VISION (the frame is cropped to cover the screen: the building's half-width there is
+   about 9% of the frame's width, whichever of the screen's width and height that follows). On a wide screen their
+   words keep to a column that ends a little short of it (--col, from the page's left margin), the big title sized so
+   that its longest line (nine characters and their spacing) fits there and IMPACT's four dials two by two */
+@media (min-width:821px){
+  body.story-on :is(#manifesto,#impact,#why-now){--col:calc(50vw - .09 * max(100vw, 177.8vh) - 2vw - max(24px, 50vw - 716px))}
+  html body.story-on :is(#manifesto,#impact,#why-now) .mega{font-size:min(clamp(32px,4.6vw,76px), calc(var(--col) / 9.8));max-width:var(--col)}
+  body.story-on #manifesto .imm-in>*{max-width:var(--col)}
+  body.story-on #impact .mx{--d:min(clamp(150px,13vw,196px), calc((var(--col) - 46px) / 2));max-width:var(--col);gap:clamp(20px,2.4vw,40px) 46px}
+}
 .wn-lead{margin:0;font:500 clamp(20px,2vw,28px)/1.55 var(--display);color:var(--ui-fg)}
 .whynow .btn{margin-top:48px}
 

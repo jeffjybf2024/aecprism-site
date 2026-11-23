@@ -260,7 +260,42 @@
       // last the day's VISION frame (the same pictures), so those are shared and load once. Without it (or when one of
       // its frames fails, or with ?lead=0) the stretch plays the day's own frames as before.
       var leadL = null, leadCam = null, leadArc = null, leadPos = null, leadH = null, ln = 0, leadX = 0, leadT = 0, daySkip = [];
-      var LD = dayL && svOk ? m.day.lead : null;
+      // The way up (manifest.up, render/up-frames.py), in place of the lead and the day's frames up to its top: from the
+      // last service frame the camera rises and turns to straight above the finished building, north up (the approach:
+      // the opening's top view, where the building's floors together are the logo); the services overview stands over
+      // that frame, held; then the camera goes straight up from it (the rise), under VISION, RESULTS, IMPACT and WHY NOW,
+      // and on from WHY NOW to 6 km (the climb, earth-site.js), its last frame the day's top frame (d0112) where the
+      // earth takes over. One list, upL: the approach's frames 0..TOPI, then the rise's (its first is the approach's
+      // last). Its first picture is the services' last (= the day's first), its last the day's top frame: those are
+      // shared and load once. Without it (or when one of its frames fails, or with ?up=0) the lead and the day as before.
+      var upL = null, upCam = null, upH = null, upArc = null, upLog = null, upKeys = [], upX = 0, upT = 0, TOPI = 0, UWHY = 0, UEND = 0, upSkip = [];
+      var UP = m.up, UA = UP && UP.approach, UR = UP && UP.rise;
+      if (dayL && svOk && climbTop && UA && UR && typeof UA.pattern === "string" && typeof UR.pattern === "string" && UA.count > 2 && UR.count > 2 &&
+          UR.last === climbTop && UA.camera && UR.camera && Array.isArray(UA.camera.frames) && Array.isArray(UR.camera.frames) &&
+          UA.camera.frames.length === UA.count && UR.camera.frames.length === UR.count && !/[?&]up=0\b/.test(location.search)) {
+        TOPI = UA.count - 1; UEND = TOPI + UR.count - 1;
+        upL = []; for (var ui = 0; ui <= UEND; ui++) upL.push(ui === 0 ? seq[sn - 1] : ui === UEND ? dayL[climbTop] : { src: path(ui <= TOPI ? UA.pattern : UR.pattern, ui <= TOPI ? ui : ui - TOPI), st: 0, img: null, isUp: true });
+        upL.dense = true;
+        var uCamAll = { up: UA.camera.up, shift: UA.camera.shift, frames: UA.camera.frames.concat(UR.camera.frames.slice(1)) };
+        upCam = camProj(uCamAll, UEND + 1, IW, IH);
+        upH = Array.isArray(UA.hours) && Array.isArray(UR.hours) ? UA.hours.concat(UR.hours.slice(1)) : null;
+        // where each frame stands on the way, as the eye sees it: the approach by the camera's path (its turn goes with
+        // it), the rise by height, as a share (straight down, the ground grows smaller by the same share every frame)
+        upArc = arcCum(UA.camera, UA.count);
+        upLog = [0]; for (var uk = 1; uk < UR.count; uk++) upLog.push(upLog[uk - 1] + Math.abs(Math.log(UR.camera.frames[uk].p[1] / UR.camera.frames[uk - 1].p[1])));
+        // WHY NOW keeps the light it had in the day: the rise's frame at the day's WHY NOW hour (its golden hour);
+        // the climb is the rest of the rise
+        var whyH = dayH ? dayH[dayKeys[3]] : 17.5, rw = 1;
+        while (rw < UR.count - 2 && !(UR.hours && UR.hours[rw] >= whyH)) rw++;
+        UWHY = TOPI + rw;
+        if (!upCam || !upArc || !(upArc[TOPI] > 1e-6) || !(upLog[UR.count - 1] > 1e-6)) upL = null;
+        else {
+          upKeys = [TOPI, UWHY]; upKeys.forEach(function (i) { upL[i].pinned = true; });
+          // the day's own frames are not shown while the way up plays: not loaded either (its first and top frames are)
+          for (var dj = 1; dj < dn; dj++) if (dj !== climbTop) { dayL[dj].st = 3; upSkip.push(dayL[dj]); }
+        }
+      }
+      var LD = dayL && svOk && !upL ? m.day.lead : null;
       if (LD && typeof LD.pattern === "string" && LD.count > 2 && Array.isArray(LD.at) && LD.at.length === (LD.count | 0) &&
           LD.at[0] === 0 && LD.at[LD.count - 1] === dayKeys[0] && !/[?&]lead=0\b/.test(location.search)) {
         ln = LD.count | 0; leadArc = arcCum(LD.camera, ln);
@@ -276,7 +311,7 @@
       }
       // frames still to load (a shared frame counts once)
       var left = 0;
-      [iL, seq, dayL, leadL].forEach(function (l) { if (l) l.forEach(function (f) { if (!f.c && f.st === 0) { f.c = 1; left++; } }); });
+      [iL, seq, dayL, leadL, upL].forEach(function (l) { if (l) l.forEach(function (f) { if (!f.c && f.st === 0) { f.c = 1; left++; } }); });
       // Shared endpoints belong to more than one sequence; pin the image object once for every owner.
       sKeys.forEach(function(i) { seq[i].pinned = true; });
       if (iL) iKeys.forEach(function(i) { iL[i].pinned = true; });
@@ -306,6 +341,7 @@
           var done = function () {
             f.st = 2; f.img = img; busy--; dirty = true; if (f.isSeq) self.ready = true; if (f.isIntro) self.introReady = true;
             if (f.isLead && self.leadFailed) { f.st = 3; f.img = null; } // arrived after the lead was given up: not kept
+            if (f.isUp && self.upFailed) { f.st = 3; f.img = null; }
             pump();
           };
           if (img.decode) img.decode().then(done, done); else done();
@@ -325,6 +361,13 @@
             self.leadFailed = true;
             leadL.forEach(function (g) { if (!g.isLead || g.st === 1) return; if (g.st === 0) left--; g.st = 3; g.img = null; });
             daySkip.forEach(function (g) { if (g.st === 3) { g.st = 0; left++; } });
+            dirty = true;
+          }
+          // a missing frame of the way up: the day's own frames take over (now loaded after all), the way's are let go
+          if (f.isUp && !self.upFailed) {
+            self.upFailed = true;
+            upL.forEach(function (g) { if (!g.isUp || g.st === 1) return; if (g.st === 0) left--; g.st = 3; g.img = null; });
+            upSkip.forEach(function (g) { if (g.st === 3) { g.st = 0; left++; } });
             dirty = true;
           }
           pump();
@@ -351,6 +394,11 @@
           }
           if (k < 0) { l = seq; for (j = 0; j < sKeys.length && k < 0; j++) if (seq[sKeys[j]].st === 0) k = sKeys[j]; }
           if (k < 0 && ld && ld.near && !self.leadFailed) { l = ld.L; k = nearest(l, ld.at, 0); }
+          // the way up: its held frames (the top view, WHY NOW's) first, then the ones nearest to the page
+          if (k < 0 && self.up && self.up.near && !self.upFailed) {
+            l = self.up.L; for (j = 0; j < upKeys.length && k < 0; j++) if (l[upKeys[j]].st === 0) k = upKeys[j];
+            if (k < 0) k = nearest(l, self.up.at, 0);
+          }
           if (k < 0 && dayL && nearDay) { l = dayL; k = dayNext(); }
           if (k < 0 && nearServices) { l = seq; k = nearest(seq, want, 0); }
           if (k < 0 && dayL && nearDay) { l = dayL; k = dayNext(); }
@@ -372,10 +420,12 @@
       // page gives a long stretch of scroll): the ground of the one frame lies on the ground of the next by a turn, a
       // scale and a shift. So the picture can stand anywhere between the two (both drawn, each moved to that place)
       // instead of stepping from frame to frame. null where that does not hold (a low or level camera, a cut).
-      var glides = {};
-      function glide(k) {
-        if (k in glides) return glides[k];
-        var g = null, fr = m.day.camera && m.day.camera.frames, A = fr && fr[k], B = fr && fr[k + 1], pa = dayCam && dayCam[k], pb = dayCam && dayCam[k + 1];
+      // (the same for the way up's frames: up true)
+      var glides = {}, upGlides = {};
+      function glide(k, up) {
+        var cache = up ? upGlides : glides;
+        if (k in cache) return cache[k];
+        var g = null, fr = up ? uCamAll.frames : m.day.camera && m.day.camera.frames, P = up ? upCam : dayCam, A = fr && fr[k], B = fr && fr[k + 1], pa = P && P[k], pb = P && P[k + 1];
         if (A && B && pa && pb) {
           var steep = function (c) { var x = c.t[0] - c.p[0], y = c.t[1] - c.p[1], z = c.t[2] - c.p[2]; return -y / (Math.hypot(x, y, z) || 1); };
           var a0 = pa([0, 0, 0]), a1 = pa([160, 0, 0]), b0 = pb([0, 0, 0]), b1 = pb([160, 0, 0]);
@@ -386,13 +436,74 @@
             if (sc > 0.8 && sc < 1.25 && Math.abs(ro) < 0.09) g = { a: [a0[0] * IW, a0[1] * IH], b: [b0[0] * IW, b0[1] * IH], ls: Math.log(sc), ro: ro };
           }
         }
-        return (glides[k] = g);
+        return (cache[k] = g);
       }
       // the frame nearest to position fi; failing that, the nearest frame of the list that has loaded (-1: none yet)
       function pick(l, fi) {
         var a = Math.max(0, Math.min(l.length - 1, Math.round(fi)));
         var ready = l[a].st === 2 ? a : nearest(l, fi, 2);
         return l === seq && ready >= 0 && Math.abs(ready - fi) > 28 ? -1 : ready;
+      }
+      // ---- Route B: hyper-real stills made from the renders by an image model (assets/story/plus/plus.json lists them).
+      //      Where the film comes to rest on one of the services' step frames, its still comes up over it, and goes again
+      //      as the film moves on. On the way up from the top view the stills are the picture: each one moved to the
+      //      camera's place (a turn, a scale and a shift, as glide()) and the two either side of the place crossfaded;
+      //      they hand back to the renders before the earth (plus.json "fade": the way up's frames over which they go).
+      //      ?plus=0: the renders only.
+      var PL = null, plusA = 0, plusT = 0, restT = 0, lastAtP = -1e9, upAnc = {};
+      if (!/[?&]plus=0\b/.test(location.search) && window.fetch) {
+        fetch("assets/story/plus/plus.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.services || !j.up) return;
+          var mk = function (f) { return { src: "assets/story/plus/" + f, img: null, st: 0 }; };
+          var sv = {}, up = [];
+          Object.keys(j.services).forEach(function (k) { sv[+k] = mk(j.services[k]); });
+          Object.keys(j.up).forEach(function (k) { up.push({ i: +k, e: mk(j.up[k]) }); });
+          up.sort(function (a, b) { return a.i - b.i; });
+          PL = { sv: sv, up: up, fade: Array.isArray(j.fade) ? j.fade : [1e9, 1e9] }; dirty = true;
+        }).catch(function () {});
+      }
+      function plusImg(e) {
+        if (!e) return null;
+        if (e.st === 0) {
+          e.st = 1; var im = new Image(); im.decoding = "async";
+          im.onload = function () { e.st = 2; e.img = im; dirty = true; }; im.onerror = function () { e.st = 3; };
+          im.src = e.src;
+        }
+        return e.st === 2 ? e.img : null;
+      }
+      // two points of the site 20 m up (between the ground and the roofs) on the way up's frame i, in frame pixels
+      function upAnchor(i) {
+        if (i in upAnc) return upAnc[i];
+        var P = upCam && upCam[i], a = P && P([0, 20, 0]), b = P && P([160, 20, 0]);
+        return (upAnc[i] = a && b ? [a[0] * IW, a[1] * IH, b[0] * IW, b[1] * IH] : null);
+      }
+      // the stills on the way up at its place at (frame ox, oy at scale s on the canvas); true if any was drawn
+      function drawUpPlus(at, ox, oy, s) {
+        var U = PL.up, n = U.length, j = 0;
+        if (!n || at < U[0].i) return false;
+        while (j < n - 1 && U[j + 1].i <= at) j++;
+        var A = U[j], B = j < n - 1 ? U[j + 1] : null;
+        var env = 1 - ssr(PL.fade[0], PL.fade[1], at);
+        if (env <= 0.002) return false; // (past the last still it goes on, moved along, while "fade" lets it go)
+        if (j + 2 < n) plusImg(U[j + 2].e); // the next one ahead
+        var g0 = Math.floor(at), gt = at - g0, c0 = upAnchor(g0), c1 = upAnchor(Math.min(UEND, g0 + 1));
+        if (!c0 || !c1) return false;
+        var cur = [0, 1, 2, 3].map(function (q) { return c0[q] + (c1[q] - c0[q]) * gt; });
+        var f = B ? clamp01((at - A.i) / (B.i - A.i)) : 0, ia = plusImg(A.e), ib = B ? plusImg(B.e) : null, drew = false;
+        var put = function (im, k, alpha) {
+          var a = upAnchor(k); if (!a || !im || alpha <= 0.002) return false;
+          var ax = a[2] - a[0], ay = a[3] - a[1], bx = cur[2] - cur[0], by = cur[3] - cur[1];
+          var mm = Math.hypot(bx, by) / (Math.hypot(ax, ay) || 1), ro = Math.atan2(by, bx) - Math.atan2(ay, ax);
+          if (!(mm > 0.3 && mm < 3)) return false;
+          var co = mm * Math.cos(ro), si = mm * Math.sin(ro);
+          cx.setTransform(s * co, s * si, -s * si, s * co, ox + s * (cur[0] - (co * a[0] - si * a[1])), oy + s * (cur[1] - (si * a[0] + co * a[1])));
+          cx.globalAlpha = alpha; cx.drawImage(im, 0, 0, IW, IH); return true;
+        };
+        // the higher one (the larger once moved here, so it covers the screen) whole underneath, the lower over it
+        if (ib && f > 0.002 && put(ib, B.i, env)) drew = true;
+        if (ia && put(ia, A.i, env * (drew ? 1 - f : 1))) drew = true;
+        cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
+        return drew;
       }
       // the one-take's cover crop (as `focus`: 0..1 of the overflow) follows the logo's middle on the frame, so a phone
       // held upright keeps the site and the logo on screen; from the finished logo to the last frame it eases to the
@@ -428,6 +539,25 @@
         var a = sFit(sn - 1), e = clamp01(fi / (ln - 1));
         return [a[0] + (focus[0] - a[0]) * e, a[1] + (focus[1] - a[1]) * e];
       }
+      // the way up's cover crop: on a screen narrower (or wider) than the frames the services end on the site's middle
+      // (sFit); over the approach the crop moves to the middle of the logo, as the opening's top view has it (iFit), so
+      // the top view held under the services overview stands on the screen exactly as the opening's does; the rise
+      // keeps the logo in the middle
+      var LOGO_MID = null;
+      if (m.intro && m.intro.logo && Array.isArray(m.intro.logo.world)) {
+        var lb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+        m.intro.logo.world.forEach(function (pl) { pl.forEach(function (X) { for (var c = 0; c < 3; c++) { lb[c] = Math.min(lb[c], X[c]); lb[c + 3] = Math.max(lb[c + 3], X[c]); } }); });
+        LOGO_MID = [(lb[0] + lb[3]) / 2, (lb[1] + lb[4]) / 2, (lb[2] + lb[5]) / 2];
+      }
+      function uFit(fi) {
+        var fx = focus[0], fy = focus[1], pr = upCam && upCam[fi];
+        if (!pr) return [fx, fy];
+        var W = cv.width, H = cv.height, s = Math.max(W / IW, H / IH), w = IW * s, h = IH * s, e = clamp01(fi / TOPI);
+        var cS = pr(SITE_MID, true), cL = LOGO_MID ? pr(LOGO_MID, true) : cS;
+        if (w - W > 0.5) fx = clamp01((W / 2 - (cS[0] + (cL[0] - cS[0]) * e) * w) / (W - w));
+        if (h - H > 0.5) fy += (clamp01((H / 2 - cL[1] * h) / (H - h)) - fy) * e;
+        return [fx, fy];
+      }
       // Services move throughout the entire scroll interval, including the final deliverable.
       var SV_IN = 0, SV_END = 1;
       function svFrac(lt) { return clamp01((lt - SV_IN) / (SV_END - SV_IN)); }
@@ -449,6 +579,13 @@
         x = clamp01(x);
         var hd = function (y) { var u = y / r; return r * (u * u * u - u * u * u * u / 2); }, A = 1 - r;
         return (x < r ? hd(x) : x > 1 - r ? A - hd(1 - x) : hd(r) + (x - r)) / A;
+      }
+      // the speed starts at v0 of full and ends at v1, each changing smoothly (smoothstep) over r of the way, even between
+      // (v 0: from or to rest)
+      function easeV(x, v0, v1, r) {
+        x = clamp01(x);
+        var hd = function (y, v) { var u = y / r; return v * y + (1 - v) * r * (u * u * u - u * u * u * u / 2); }, A = 1 - r * (1 - v0) / 2 - r * (1 - v1) / 2;
+        return (x < r ? hd(x, v0) : x > 1 - r ? A - hd(1 - x, v1) : hd(r, v0) + (x - r)) / A;
       }
       function arcCum(cam, count) {
         var fr = cam && cam.frames;
@@ -521,24 +658,39 @@
         }
         return S_LOGO;
       }
+      // The way up at w (0..1 of the scroll from station 9 to WHY NOW; wa: where the overview's top-view mark is on that
+      // scale, wr: its rise mark): the approach from the services' last frame to the top view, by the camera's path,
+      // going on from the services' pace and coming to rest on the top view; held there under the overview; then the rise
+      // by height, from rest, at one pace (the ground smaller by the same share for every bit of scroll), coming to rest
+      // on WHY NOW's frame, where the climb (earth-site.js) sets off from rest
+      function upFrame(w, wa, wr) {
+        if (w <= wa) return arcAt(upArc, 0, TOPI, easeV(wa > 1e-6 ? w / wa : 1, 0.5, 0, 0.18));
+        if (w < wr) return TOPI;
+        return TOPI + arcAt(upLog, 0, UWHY - TOPI, easeV((w - wr) / Math.max(1e-6, 1 - wr), 0, 0, 0.12));
+      }
       function seqAt(p) {
         var q = Math.max(S_POS, Math.min(NS - 1, p)), k = Math.min(4, Math.floor(q - S_POS));
         return lineFrame(k, q - S_POS - k);
       }
       self = {
         ready: false, failed: false, day: !!dayL, dayFailed: false, m: m, fi: 0, sw: 0, di: -1, dark: 0,
-        climb: climbTop ? { from: dayKeys[3], top: climbTop, src: dayL[climbTop].src, map: null } : null,
+        // (with the way up: in its frames, from WHY NOW's to its last, which is the day's top frame; see update)
+        climb: climbTop ? (upL ? { from: UWHY, top: UEND, src: upL[UEND].src, map: null } : { from: dayKeys[3], top: climbTop, src: dayL[climbTop].src, map: null }) : null,
+        dayClimb: climbTop ? { from: dayKeys[3], top: climbTop, src: dayL[climbTop].src, map: null } : null,
+        // the way up: its list, where the page is in it, whether the page is near it (pump), its top view, WHY NOW's
+        // frame and its last
+        up: upL ? { L: upL, at: 0, near: false, top: TOPI, why: UWHY, end: UEND } : null, upFailed: false,
         intro: !!iL, introFailed: false, introReady: false, ifi: -1, services: svOk, lines: lines,
         // the lead into VISION: its list, where the page is in it and whether the page is near it (for pump)
         lead: leadL ? { L: leadL, at: 0, near: false } : null, leadFailed: false,
         // the old sun frames are no longer played; the flag only keeps the old sun arc hidden
         sun: !!(m.sun && m.sun.pattern && m.sun.count > 1),
-        seq: "", frame: -1, // the sequence on screen ("i" intro, "s" services, "f" the story's own frames, "l" the lead into VISION, "d" day) and its frame
+        seq: "", frame: -1, // the sequence on screen ("i" intro, "s" services, "f" the story's own frames, "u" the way up, "l" the lead into VISION, "d" day) and its frame
         svc: { line: null, step: 0, t: 0 },
         // every station frame of the opening has arrived (or failed)
         cacheInfo: function () {
           var loaded = function(l) { return l ? l.filter(function(f) { return f.st === 2; }).length : 0; };
-          return { services: loaded(seq), intro: loaded(iL), day: loaded(dayL), lead: loaded(leadL), busy: busy };
+          return { services: loaded(seq), intro: loaded(iL), day: loaded(dayL), lead: loaded(leadL), up: loaded(upL), busy: busy };
         },
         introKeysReady: function () { return !iL || self.introFailed || iKeys.every(function (k) { return iL[k].st >= 2; }); },
         // a world point -> where it is on screen now ([x, y] viewport CSS pixels, with the cover crop and the lens
@@ -553,14 +705,17 @@
         // (x, y: viewport CSS px), how many CSS px a kilometre of ground is there (ppk), which way the ground's x axis
         // points on screen (rot, radians) and where the whole frame lies (frame). at: a day frame (it may stand
         // between two) as it would be drawn in this window, instead of what is on screen. null when not known.
+        // With the way up the frames are its own (at: a frame of upL), cropped as update draws them (uFit).
         ground: function (at) {
-          if (!dayCam || !cv.width || !cv.height) return null;
-          var W = cv.width, H = cv.height, s = Math.max(W / IW, H / IH), w = IW * s, h = IH * s, ox = (W - w) * focus[0], oy = (H - h) * focus[1], k, t = 0;
+          var onUp = upL && !self.upFailed, GL = onUp ? upL : dayL, GC = onUp ? upCam : dayCam;
+          if (!GC || !cv.width || !cv.height) return null;
+          var W = cv.width, H = cv.height, s = Math.max(W / IW, H / IH), w = IW * s, h = IH * s, k, t = 0;
           if (typeof at === "number") { k = Math.floor(at); t = at - k; }
-          else { if (!shown || shown.L !== dayL) return null; if (shown.gl) { k = shown.gl[0]; t = shown.gl[1]; } else k = shown.k; }
-          k = Math.max(0, Math.min(dayL.length - 1, k));
-          var pr = dayCam[k], a = pr && pr([0, 0, 0]), b = pr && pr([160, 0, 0]); if (!a || !b) return null;
-          var gx = a[0] * IW, gy = a[1] * IH, len = Math.hypot((b[0] - a[0]) * IW, (b[1] - a[1]) * IH), ang = Math.atan2((b[1] - a[1]) * IH, (b[0] - a[0]) * IW), g = t > 0 ? glide(k) : null;
+          else { if (!shown || shown.L !== GL) return null; if (shown.gl) { k = shown.gl[0]; t = shown.gl[1]; } else k = shown.k; }
+          k = Math.max(0, Math.min(GL.length - 1, k));
+          var fc = onUp ? uFit(Math.max(0, Math.min(GL.length - 1, Math.round(k + t)))) : focus, ox = (W - w) * fc[0], oy = (H - h) * fc[1];
+          var pr = GC[k], a = pr && pr([0, 0, 0]), b = pr && pr([160, 0, 0]); if (!a || !b) return null;
+          var gx = a[0] * IW, gy = a[1] * IH, len = Math.hypot((b[0] - a[0]) * IW, (b[1] - a[1]) * IH), ang = Math.atan2((b[1] - a[1]) * IH, (b[0] - a[0]) * IW), g = t > 0 ? glide(k, onUp) : null;
           if (g) { gx = g.a[0] + (g.b[0] - g.a[0]) * t; gy = g.a[1] + (g.b[1] - g.a[1]) * t; len *= Math.exp(g.ls * t); ang += g.ro * t; }
           return { x: view.x + (ox + gx * s) * view.kx, y: view.y + (oy + gy * s) * view.ky, ppk: len * s * view.kx / 0.16, rot: ang,
             frame: { x: view.x + ox * view.kx, y: view.y + oy * view.ky, w: w * view.kx, h: h * view.ky } };
@@ -622,7 +777,23 @@
             if (p < NS) { var lj = Math.min(ln - 2, Math.floor(li)); di = leadPos[lj] + (leadPos[lj + 1] - leadPos[lj]) * (li - lj); }
             lead.at = li; lead.near = p > 8.6 && p < NS + 0.5;
           }
-          want = fi; dayAt = di; nearDay = p > 8.4; nearServices = p > 3.4 && p < 9.2;
+          // the way up, from station 9 on (it takes the day's place). Its place follows the scroll itself from station 9
+          // to WHY NOW (upWay: the overview's marks give the film's place p an uneven pace there), with the same 65 ms
+          // follow as p, and takes the one further back of that and p's (as the lead: it starts exactly on the services'
+          // last frame). From WHY NOW the climb: as far up as the page's way out to the earth says (climb.map)
+          var ui = -1, upOn = false, up = self.up;
+          if (up && !self.upFailed) {
+            var UM = upMarks(), uwa = UM ? UM.wa : 0.3, uwr = UM ? UM.wr : 0.45, uq = upWay(progress()), unow = performance.now(), udt = Math.min(0.1, (unow - upT) / 1000);
+            upX = upT && !reduce ? upX + (uq - upX) * (1 - Math.exp(-udt / 0.065)) : uq; upT = unow;
+            if (Math.abs(uq - upX) < 1e-5) upX = uq;
+            if (p >= 13) {
+              var ucm = self.climb.map ? +self.climb.map(Math.min(15, p) - 13) : (Math.min(15, p) - 13.04) / 0.26;
+              ui = UWHY + (UEND - UWHY) * Math.max(0, Math.min(1, ucm === ucm ? ucm : 0));
+            } else ui = p <= NS - 1 ? 0 : upFrame(Math.min(upX, upWay(p)), uwa, uwr);
+            upOn = p >= NS - 1;
+            up.at = ui; up.near = p > 8.6;
+          }
+          want = fi; dayAt = di; nearDay = p > 8.4 && !(up && !self.upFailed); nearServices = p > 3.4 && p < 9.2;
           var clock = performance.now();
           if (clock - trimAt > 150) {
             trimAt = clock;
@@ -630,11 +801,14 @@
             trimCache(iL, ifi, nearIntro ? 22 : -1, iKeys || []);
             trimCache(dayL, di, nearDay ? 22 : -1, dayKeys || []);
             if (lead && !self.leadFailed) trimCache(leadL, li, lead.near ? 28 : -1, []);
+            if (up && !self.upFailed) trimCache(upL, ui, up.near ? 28 : -1, upKeys);
             cv.dataset.cachedFrames = JSON.stringify(self.cacheInfo());
           }
-          self.fi = fi; self.di = dayOn ? di : -1;
+          // (the climb's frames: the way up's while it plays, the day's when it has been given up)
+          if (self.upFailed && self.dayClimb && self.climb !== self.dayClimb) self.climb = self.dayClimb;
+          self.fi = fi; self.di = upOn ? -1 : dayOn ? di : -1; self.ui = upOn ? ui : -1;
           // how dark the day behind the sections is (0 day … 1 night), for the veil
-          self.dark = dayOn && dayH ? darkAt(leadOn && leadH ? leadH[Math.round(li)] : dayH[Math.round(di)]) : 0;
+          self.dark = upOn ? (upH ? darkAt(upH[Math.round(ui)]) : 0) : dayOn && dayH ? darkAt(leadOn && leadH ? leadH[Math.round(li)] : dayH[Math.round(di)]) : 0;
           if (left > 0) pump();
           var dpr = Math.min(window.devicePixelRatio || 1, 1.5, IW / Math.max(1, cv.clientWidth)), W = Math.round(cv.clientWidth * dpr) || 1, H = Math.round(cv.clientHeight * dpr) || 1;
           if (cv.width !== W || cv.height !== H) {
@@ -645,6 +819,7 @@
           // the sequence for where the page is; while none of its frames has loaded, the services' (the story's first frame)
           var L = seq, at = fi, cams = seqCam, tag = svOk ? "s" : "f";
           if (ifi >= 0 && p < S_POS) { L = iL; at = ifi; cams = iCam; tag = "i"; }
+          else if (upOn) { L = upL; at = ui; cams = upCam; tag = "u"; }
           else if (leadOn) { L = leadL; at = li; cams = leadCam; tag = "l"; }
           else if (dayOn) { L = dayL; at = di; cams = dayCam; tag = "d"; }
           var k = pick(L, at);
@@ -654,17 +829,38 @@
             // the upper part, the AI workspace on paper below it); it eases in over the overview and out at the day
             var band = L === seq && svOk && W / H < 0.8 ? ssr(S_POS + 0.3, S_POS + 0.9, p) * (1 - ssr(NS - 1.15, NS - 1, p)) : 0;
             var BH = H * (1 - 0.46 * band); // services.js keeps its workspace below this (0.54 of the screen)
-            var fc = L === iL ? iFit(k) : L === leadL ? lFit(k) : L === seq && svOk ? sFit(k, BH) : focus, key = tag + k + "|" + fc[0].toFixed(4) + "," + fc[1].toFixed(4) + "|" + band.toFixed(3);
+            var fc = L === iL ? iFit(k) : L === upL ? uFit(k) : L === leadL ? lFit(k) : L === seq && svOk ? sFit(k, BH) : focus, key = tag + k + "|" + fc[0].toFixed(4) + "," + fc[1].toFixed(4) + "|" + band.toFixed(3);
             var gl = null, g0 = Math.floor(at), gt = at - g0;
-            if (L === dayL && !reduce && !band && gt > 0.01 && gt < 0.99 && g0 + 1 < dayL.length && dayL[g0].st === 2 && dayL[g0 + 1].st === 2) gl = glide(g0);
+            if ((L === dayL || L === upL) && !reduce && !band && gt > 0.01 && gt < 0.99 && g0 + 1 < L.length && L[g0].st === 2 && L[g0 + 1].st === 2) gl = glide(g0, L === upL);
             if (gl) key += "~" + g0 + "+" + gt.toFixed(3);
+            // Route B: the film at rest (its place has not moved for a quarter of a second) on a frame with a still
+            var restE = null, upPlus = false;
+            if (PL) {
+              var tnow = performance.now(), pdt = Math.min(0.1, (tnow - (plusT || tnow)) / 1000); plusT = tnow;
+              if (Math.abs(at - lastAtP) > 0.01) { restT = tnow; lastAtP = at; }
+              var restK = L === seq ? k : L === upL && k === 0 ? sn - 1 : -1, re = restK >= 0 ? PL.sv[restK] : null;
+              if (re && Math.abs(at - restK) < 0.5) restE = plusImg(re);
+              if (L === seq && nearServices) for (var pk = Math.round(at) - 30; pk <= Math.round(at) + 30; pk += 1) if (PL.sv[pk] && Math.abs(pk - at) < 30) plusImg(PL.sv[pk]);
+              var ptg = restE && tnow - restT > 250 ? 1 : 0;
+              plusA = reduce ? ptg : plusA + (ptg - plusA) * (1 - Math.exp(-pdt / 0.18));
+              if (Math.abs(ptg - plusA) < 0.004) plusA = ptg;
+              upPlus = L === upL && at >= TOPI - 0.5;
+              if (upPlus && PL.up.length) plusImg(PL.up[0].e);
+              if (plusA > 0.003) key += "|b" + plusA.toFixed(3);
+              if (upPlus) key += "|u" + at.toFixed(3) + (PL.up.map(function (u) { return u.e.st; }).join(""));
+            }
+            var drawPlus = function (ox, oy, w, h, s) {
+              if (!PL) return;
+              if (upPlus) drawUpPlus(at, ox, oy, s);
+              else if (restE && plusA > 0.003) { cx.globalAlpha = plusA; cx.drawImage(restE, ox, oy, w, h); cx.globalAlpha = 1; }
+            };
             if (dirty || key !== lastKey) {
               var img = L[k].img, iw = img.naturalWidth, ih = img.naturalHeight, s = Math.max(W / iw, BH / ih), w = iw * s, h = ih * s;
               var ox = (W - w) * fc[0], oy = band > 0 ? (BH - h) * fc[1] : (H - h) * fc[1];
               cx.globalAlpha = 1; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
               if (band > 0) {
                 cx.fillStyle = "#f6f4ee"; cx.fillRect(0, 0, W, H);
-                cx.drawImage(img, ox, oy, w, h);
+                cx.drawImage(img, ox, oy, w, h); drawPlus(ox, oy, w, h, s);
                 var gy = BH - Math.min(BH * 0.22, 140 * dpr), gr = cx.createLinearGradient(0, gy, 0, BH);
                 gr.addColorStop(0, "rgba(246,244,238,0)"); gr.addColorStop(1, "rgba(246,244,238,1)");
                 cx.fillStyle = gr; cx.fillRect(0, gy, W, BH - gy + 1);
@@ -677,10 +873,11 @@
                   cx.setTransform(s * co, s * si, -s * si, s * co, ox + s * (gmx - (co * from[0] - si * from[1])), oy + s * (gmy - (si * from[0] + co * from[1])));
                   cx.globalAlpha = alpha; cx.drawImage(im, 0, 0, iw, ih);
                 };
-                if (gl.ls <= 0) { put(dayL[g0 + 1].img, gt - 1, gl.b, 1); put(dayL[g0].img, gt, gl.a, 1 - gt); }
-                else { put(dayL[g0].img, gt, gl.a, 1); put(dayL[g0 + 1].img, gt - 1, gl.b, gt); }
+                if (gl.ls <= 0) { put(L[g0 + 1].img, gt - 1, gl.b, 1); put(L[g0].img, gt, gl.a, 1 - gt); }
+                else { put(L[g0].img, gt, gl.a, 1); put(L[g0 + 1].img, gt - 1, gl.b, gt); }
                 cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
-              } else cx.drawImage(img, ox, oy, w, h);
+                drawPlus(ox, oy, w, h, s);
+              } else { cx.drawImage(img, ox, oy, w, h); drawPlus(ox, oy, w, h, s); }
               shown = { L: L, k: k, cams: cams, ox: ox, oy: oy, w: w, h: h, gl: gl ? [g0, gt] : null };
               self.seq = tag; self.frame = k; dirty = false; lastKey = key;
               cv.dataset.sequence = tag; cv.dataset.frame = k;
@@ -732,6 +929,7 @@
         // the sequence and fractional frame for the scrolled stations 3-10 (as update() picks them; for checking the pacing)
         at: function (p) {
           if (iL && !self.introFailed && p < S_POS) return { s: "i", f: arcAt(iArc, iMap[3], iMap[4], ease(Math.max(0, p - 3))) };
+          if (upL && !self.upFailed && p >= NS - 1) { var M = upMarks(); return { s: "u", f: p >= 13 ? UWHY : upFrame(upWay(p), M ? M.wa : 0.3, M ? M.wr : 0.45) }; }
           if (leadL && !self.leadFailed && p >= NS - 1 && p < NS) return { s: "l", f: arcAt(leadArc, 0, ln - 1, scrollShare(p)) };
           if (dayL && !self.dayFailed && svOk && p >= NS - 1) return { s: "d", f: p < 10 ? arcAt(dayArc, 0, dayKeys[0], ease(p - (NS - 1))) : dayKeys[0] };
           return { s: "s", f: seqAt(p) };
@@ -813,7 +1011,7 @@
       var P = story.pace();
       if (P.some(function (e) { return !(e.L >= 0); })) {
         var fallbackSeg = SEG0.map(function(v,g) { return g >= S_POS + 1 ? SERVICE_MIN_VH / (STEP * 1.09) : v; });
-        setPace(fallbackSeg, 0); buildAnchors(); return;
+        setPace(fallbackSeg, upTail(0)); buildAnchors(); return;
       }
       var unit = STEP * 1.09 * innerHeight, sec = document.querySelector('main > section[data-s="' + NS + '"]');
       // 9 -> 10 runs from the film's end to the middle of the first section: (screen + section) / 2 without a tail
@@ -837,13 +1035,18 @@
         if (g >= S_POS + 1) seg[g] = Math.max(seg[g] * LINE_SLOW, SERVICE_MIN_VH / (STEP * 1.09));
       }
       var y0 = window.scrollY, p0 = first ? null : progress();
-      setPace(seg, Math.max(0, fit.u[fit.u.length - 1] - base[base.length - 1]));
-      paceInfo = { L: L, play: play, base: base, u: fit.u, seg: seg.slice(FIRST, NS - 1), lineSlow: LINE_SLOW, minimumServiceVH: SERVICE_MIN_VH, ratio: fit.r, ratioWithin22: r22, tail: TAIL };
+      setPace(seg, upTail(Math.max(0, fit.u[fit.u.length - 1] - base[base.length - 1])));
+      paceInfo = { L: L, play: play, base: base, u: fit.u, seg: seg.slice(FIRST, NS - 1), lineSlow: LINE_SLOW, minimumServiceVH: SERVICE_MIN_VH, ratio: fit.r, ratioWithin22: r22, tail: TAIL, upApproachVH: story.up ? UP_APPROACH_VH : 0 };
       buildAnchors();
       // the page keeps its place: a link to a section, or where it was before a resize
       if (first && location.hash.length > 1) { var t = document.getElementById(location.hash.slice(1)); if (t && window.scrollY > 2) t.scrollIntoView({ behavior: "instant" }); }
       else if (p0 !== null && y0 > 2 && p0 <= NS - 1) window.scrollTo({ top: filmY(p0), behavior: "instant" });
     }
+    // With the way up the film's tail after station 9 is the approach: UP_APPROACH_VH screens of scroll from the last
+    // service frame to the overview's top-view mark, which stands 0.4 of a screen into the overview section (the mark
+    // and its place: index.html .ovw-at, overview.css). Its 89 frames: about 22 px of scroll each on a 900 px screen.
+    var UP_APPROACH_VH = 2.2;
+    function upTail(tail) { return storyOn && story && story.up ? Math.max(0, UP_APPROACH_VH - 0.4) / (STEP * 1.09) : tail; }
     // a film position (station, fractions allowed) -> the page's scroll position
     function filmY(p) {
       var s = Math.max(FIRST, Math.min(NS - 1, p)), a = Math.min(NS - 2, Math.floor(s));
@@ -943,8 +1146,37 @@
       [].forEach.call(document.querySelectorAll("section[data-s]"), function (sec) {
         var r = sec.getBoundingClientRect(), y = r.top + window.scrollY + r.height / 2 - innerHeight / 2;
         var last = anchors[anchors.length - 1][0];
-        anchors.push([Math.max(y, last + 1), +sec.dataset.s]);
+        anchors.push([Math.max(y, last + 1), +sec.dataset.s, sec.dataset.up || ""]);
       });
+    }
+    // The way up's marks on the scroll (main.js upFrame): the film's last station (9), the overview's top-view mark
+    // (data-up="top": the approach has arrived), its rise mark (data-up="rise": the stage lets go, the camera goes up) and
+    // WHY NOW (13). wa, wr: the two marks' places on the way from 9 to WHY NOW (0..1). null without them.
+    function upMarks() {
+      if (!anchors.length) buildAnchors();
+      var y9 = null, ya = null, yr = null, y13 = null;
+      anchors.forEach(function (a) {
+        if (a[1] === NS - 1 && y9 === null) y9 = a[0];
+        if (a[2] === "top") ya = a[0]; else if (a[2] === "rise") yr = a[0];
+        if (a[1] === 13 && y13 === null) y13 = a[0];
+      });
+      if (y9 === null || ya === null || yr === null || y13 === null || !(y9 < ya && ya < yr && yr < y13)) return null;
+      return { y9: y9, ya: ya, yr: yr, y13: y13, wa: (ya - y9) / (y13 - y9), wr: (yr - y9) / (y13 - y9) };
+    }
+    // the scroll position of a film place p (the inverse of progress; a repeated station: where it is first reached)
+    function yAt(p) {
+      if (!anchors.length) buildAnchors();
+      if (p <= anchors[0][1]) return anchors[0][0];
+      for (var k = 1; k < anchors.length; k++) if (p <= anchors[k][1]) {
+        var a = anchors[k - 1], b = anchors[k];
+        return b[1] > a[1] ? a[0] + (b[0] - a[0]) * (p - a[1]) / (b[1] - a[1]) : a[0];
+      }
+      return anchors[anchors.length - 1][0];
+    }
+    // how far a film place p stands along the scroll from station 9 to WHY NOW (0..1)
+    function upWay(p) {
+      var M = upMarks();
+      return M ? clamp01((yAt(p) - M.y9) / (M.y13 - M.y9)) : clamp01((p - (NS - 1)) / 4);
     }
     function progress(at) {
       var y = typeof at === "number" ? at : window.scrollY;
@@ -1057,6 +1289,9 @@
       //   earth's page code }) or null; di: the day frame on screen (-1: none); dark: 0 day .. 1 night there;
       //   ground(at): the ground under the day's frame, seen from above (story.ground)
       ds.climb = storyOn && story.climb || null; ds.di = storyOn ? story.di : -1; ds.dark = storyOn ? story.dark : 0;
+      //   up: the way up ({ top: its top-view frame, why: WHY NOW's, end: its last; at: where the page is in it }) while it
+      //   plays, or null; ui: its frame on screen (-1: none)
+      ds.up = storyOn && story.up && !story.upFailed ? story.up : null; ds.ui = storyOn && story.ui >= 0 ? story.ui : -1;
       if (!ds.ground) ds.ground = function (at) { return storyOn && story && story.ground ? story.ground(at) : null; };
       //   frameRect(): where the frame on screen is drawn ({ x, y, w, h } viewport CSS px) or null
       //   lineAt(id, step) / filmY(p): the film position of a service line's step, and the scroll position of a film position

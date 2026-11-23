@@ -21,26 +21,26 @@ window.PRISM_SVC = {
   dev: [
     { team: [0, 1, 2, 3, 4], docs: [0], hi: 0,
       zh: {
-        notes: ["2,184 筆地號，留下 33 筆", "容積率 400%", "捷運 450 m、公園步行 3 分鐘", "3 個量體方案", "內部報酬率 11.8%"],
+        notes: ["2,184 筆地號，留下 33 筆", "容積率 400%", "捷運 450 m、公園步行 3 分鐘", "量體試算：建蔽率 18%", "內部報酬率 11.8%"],
         sum: "符合條件的地有 <b>33</b> 筆，最值得先看的是 <b>A 地</b>：綜合評分 82，蓋住宅的內部報酬率估計 <b>11.8%</b>。",
         pts: [
           "從 <b>2,184</b> 筆地號中，依面積與使用分區排除 2,151 筆，留下 33 筆。",
           "A 地 <b>612 坪</b>，容積率 400%，可建樓地板面積約 2,448 坪。",
           "步行 <b>450 m</b> 到捷運站、3 分鐘到公園，周邊機能在 33 筆中排第 2。",
-          "<b>3</b> 個量體方案中，方案 2（雙棟配置）的可售面積比方案 1 多 6%。"
+          "量體以建蔽率 <b>18%</b>、地上 12 層試算：從 LOGO 平面擠出，依四面臨路的道路高度比切削，再往南逐層退台，融入周邊街廓的尺度。"
         ],
         tk: "候選地排名", th: ["候選地", "面積", "評分", "內部報酬率"],
         tr: [["A 地", "612 坪", "82", "11.8%"], ["B 地", "548 坪", "76", "10.4%"], ["C 地", "705 坪", "69", "9.1%"]],
         rec: "先針對 A 地做產權與地上物調查，B 地列為備案。C 地面積最大，但臨路條件限制了車道出入，建議暫緩。"
       },
       en: {
-        notes: ["2,184 parcels screened, 33 kept", "Floor area ratio 400%", "Metro 450 m, park 3 min on foot", "3 massing options", "IRR 11.8%"],
+        notes: ["2,184 parcels screened, 33 kept", "Floor area ratio 400%", "Metro 450 m, park 3 min on foot", "Massing study: 18% coverage", "IRR 11.8%"],
         sum: "<b>33</b> parcels meet your criteria. Start with <b>Site A</b>: an overall score of 82, and an estimated IRR of <b>11.8%</b> for housing.",
         pts: [
           "Of <b>2,184</b> parcels, 2,151 were ruled out by area and zoning. 33 remain.",
           "Site A is <b>2,023 m²</b> (612 ping). At a floor area ratio of 400% it allows about 8,090 m² of floor area.",
           "It is <b>450 m</b> from a metro station and 3 minutes on foot from a park: second of the 33 for amenities.",
-          "Of the <b>3</b> massing options, option 2 (two blocks) gives 6% more saleable area than option 1."
+          "The massing study uses <b>18%</b> site coverage and 12 storeys: the logo's plan extruded, cut by the height-to-road-width ratio on all four streets, then stepped down floor by floor to the south, in scale with the blocks around."
         ],
         tk: "Shortlist", th: ["Site", "Area", "Score", "IRR"],
         tr: [["Site A", "2,023 m²", "82", "11.8%"], ["Site B", "1,812 m²", "76", "10.4%"], ["Site C", "2,331 m²", "69", "9.1%"]],
@@ -48,7 +48,7 @@ window.PRISM_SVC = {
       } },
     { team: [0, 1, 2, 3, 4], docs: [0], hi: 0,
       zh: {
-        notes: ["2,184 筆地號，留下 21 筆", "容積率 400%，可作辦公使用", "捷運 300 m、臨 30 m 道路", "3 個量體方案", "內部報酬率 9.6%"],
+        notes: ["2,184 筆地號，留下 21 筆", "容積率 400%，可作辦公使用", "捷運 300 m、臨 30 m 道路", "量體試算：建蔽率 18%", "內部報酬率 9.6%"],
         sum: "可以蓋辦公的地有 <b>21</b> 筆，最合適的是 <b>B 地</b>：臨 30 m 道路、離捷運 300 m，綜合評分 82。",
         pts: [
           "<b>2,184</b> 筆地號中，面積與使用分區都符合辦公的有 21 筆。",
@@ -61,7 +61,7 @@ window.PRISM_SVC = {
         rec: "B 地先比較整棟出租與分層出售兩種情境的報酬；C 地量體較大，建議同步確認停車與交通影響評估的門檻。"
       },
       en: {
-        notes: ["2,184 parcels screened, 21 kept", "Floor area ratio 400%, offices allowed", "Metro 300 m, on a 30 m road", "3 massing options", "IRR 9.6%"],
+        notes: ["2,184 parcels screened, 21 kept", "Floor area ratio 400%, offices allowed", "Metro 300 m, on a 30 m road", "Massing study: 18% coverage", "IRR 9.6%"],
         sum: "<b>21</b> parcels can take offices. <b>Site B</b> fits best: on a 30 m road, 300 m from the metro, with an overall score of 82.",
         pts: [
           "Of <b>2,184</b> parcels, 21 are large enough and zoned for offices.",
@@ -75,7 +75,7 @@ window.PRISM_SVC = {
       } },
     { team: [0, 1, 2, 3, 4], docs: [0], hi: 0,
       zh: {
-        notes: ["2,184 筆地號，留下 9 筆", "容積率 400%、建蔽率 60%", "步行 10 分鐘內約 3.8 萬人", "3 個量體方案", "內部報酬率 10.2%"],
+        notes: ["2,184 筆地號，留下 9 筆", "容積率 400%、建蔽率 60%", "步行 10 分鐘內約 3.8 萬人", "量體試算：建蔽率 18%", "內部報酬率 10.2%"],
         sum: "適合商場的地只有 <b>9</b> 筆，首選是 <b>C 地</b>：705 坪、雙面臨路，綜合評分 82。",
         pts: [
           "商場需要足夠的面寬與車道動線，<b>2,184</b> 筆地號中只有 9 筆符合。",
@@ -85,10 +85,10 @@ window.PRISM_SVC = {
         ],
         tk: "候選地排名", th: ["候選地", "面積", "評分", "內部報酬率"],
         tr: [["C 地", "705 坪", "82", "10.2%"], ["A 地", "612 坪", "76", "9.3%"], ["B 地", "548 坪", "69", "8.1%"]],
-        rec: "C 地先做交通影響與停車數量的初步檢討，再比較「商場加住宅」與「純商場」兩種量體。"
+        rec: "C 地先做交通影響與停車數量的初步檢討，再依試算結果調整商場與住宅的樓層配置。"
       },
       en: {
-        notes: ["2,184 parcels screened, 9 kept", "Floor area ratio 400%, coverage 60%", "38,000 residents within a 10-minute walk", "3 massing options", "IRR 10.2%"],
+        notes: ["2,184 parcels screened, 9 kept", "Floor area ratio 400%, coverage 60%", "38,000 residents within a 10-minute walk", "Massing study: 18% coverage", "IRR 10.2%"],
         sum: "Only <b>9</b> parcels suit a shopping centre. The first choice is <b>Site C</b>: 2,331 m² (705 ping) with roads on two sides, and an overall score of 82.",
         pts: [
           "A shopping centre needs frontage and room for vehicle access. Only 9 of <b>2,184</b> parcels have both.",
@@ -98,7 +98,7 @@ window.PRISM_SVC = {
         ],
         tk: "Shortlist", th: ["Site", "Area", "Score", "IRR"],
         tr: [["Site C", "2,331 m²", "82", "10.2%"], ["Site A", "2,023 m²", "76", "9.3%"], ["Site B", "1,812 m²", "69", "8.1%"]],
-        rec: "Start with a first check of traffic impact and parking numbers for Site C, then compare two massings: retail with housing above, and retail only."
+        rec: "Start with a first check of traffic impact and parking numbers for Site C, then adjust how the floors are shared between retail and housing."
       } }
   ],
 
@@ -106,57 +106,57 @@ window.PRISM_SVC = {
   design: [
     { team: [0, 1, 3], docs: [0, 1], hi: 0,
       zh: {
-        notes: ["退縮、高度、容積共 18 條", "冬至日 9 至 15 時", "3 個方案的樓地板面積"],
-        sum: "三個方案中只有 <b>方案 A</b> 完全符合法規，冬至日落在北側鄰地的陰影也最少。",
+        notes: ["退縮、高度、容積共 18 條", "冬至日 9 至 15 時", "退台、中庭與開口的樓地板面積"],
+        sum: "這個方案 <b>18 條</b>法規全數符合，冬至日北側鄰地最少仍有 <b>2.6 小時</b>日照，可以往下發展。",
         pts: [
-          "逐條檢討退縮、高度、容積共 <b>18 條</b>：方案 A 全數符合，方案 C 有 1 條待確認。",
-          "方案 B 超出限高 <b>14.6 m</b>，大約是 4 層樓的高度。",
-          "冬至日 9 至 15 時，方案 A 讓北側鄰地保有 <b>4.2 小時</b>日照，方案 B 只有 2.1 小時。",
-          "方案 C 的西向立面在夏季受熱最多，比方案 A 高 <b>18%</b>。"
+          "逐條檢討退縮、高度、容積共 <b>18 條</b>，全數符合；最接近上限的是北側臨路的道路高度比，仍有 <b>0.5 m</b> 餘裕。",
+          "建築高度 <b>45.6 m</b>，比限高低 4.4 m；建蔽率 <b>18%</b>，總樓地板面積 <b>9,202 m²</b>。",
+          "北側最高、往南逐層退台成階梯狀的屋頂花園，冬至日 9 至 15 時北側鄰地最少保有 <b>2.6 小時</b>日照。",
+          "退台平台冬至日平均有 <b>5.5 小時</b>日照，適合種植；挖空的中庭和開口讓光和風進到建築內側。"
         ],
-        tk: "方案比較", th: ["方案", "法規", "冬至日照", "高度"],
-        tr: [["方案 A", "18 條符合", "4.2 小時", "45.6 m"], ["方案 B", "超出限高", "2.1 小時", "64.6 m"], ["方案 C", "1 條待確認", "3.4 小時", "49.2 m"]],
-        rec: "方案 A 可以直接往下發展。如果偏好方案 B 的配置，需要先減 4 層，再重新檢討日照。"
+        tk: "法規與日照檢討", th: ["項目", "結果", "標準"],
+        tr: [["法規 18 條", "全數符合", "18 條"], ["建築高度", "45.6 m", "50 m 以下"], ["北側鄰地冬至日照", "2.6 小時", "2 小時以上"]],
+        rec: "可以直接往下發展。北側的道路高度比只剩 0.5 m 餘裕，之後若要加高屋頂設備或女兒牆，要先重新檢討；下一步可以細化退台屋頂花園的植栽與排水。"
       },
       en: {
-        notes: ["18 rules on setbacks, height and floor area", "Winter solstice, 9:00 to 15:00", "Floor areas of the 3 options"],
-        sum: "Of the three options, only <b>option A</b> complies with every rule. It also casts the least shadow on the neighbours to the north at the winter solstice.",
+        notes: ["18 rules on setbacks, height and floor area", "Winter solstice, 9:00 to 15:00", "Floor areas of the terraces, the courtyard and the openings"],
+        sum: "The scheme meets all <b>18</b> rules and still leaves the neighbours to the north at least <b>2.6 hours</b> of sun at the winter solstice: it can go forward.",
         pts: [
-          "All <b>18 rules</b> on setbacks, height and floor area were checked one by one. Option A meets every one; option C has 1 still to confirm.",
-          "Option B is <b>14.6 m</b> over the height limit, about four storeys.",
-          "Between 9:00 and 15:00 at the winter solstice, option A leaves the neighbours to the north <b>4.2 hours</b> of sun; option B leaves 2.1.",
-          "Option C's west facade takes the most heat in summer, <b>18%</b> more than option A."
+          "All <b>18 rules</b> on setbacks, height and floor area were checked one by one, and all are met. The closest to its limit is the height-to-road-width ratio on the north street, with <b>0.5 m</b> to spare.",
+          "The building is <b>45.6 m</b> high, 4.4 m under the height limit, with <b>18%</b> site coverage and <b>9,202 m²</b> of floor area.",
+          "It is highest on the north and steps down floor by floor to the south in planted roof terraces: the neighbours to the north keep at least <b>2.6 hours</b> of sun between 9:00 and 15:00 at the winter solstice.",
+          "The terraces get <b>5.5 hours</b> of sun on average at the winter solstice, enough for planting; the hollowed courtyard and openings bring light and air into the building's inner side."
         ],
-        tk: "The options", th: ["Option", "Code", "Solstice sun", "Height"],
-        tr: [["Option A", "18 of 18", "4.2 h", "45.6 m"], ["Option B", "Over height", "2.1 h", "64.6 m"], ["Option C", "1 to confirm", "3.4 h", "49.2 m"]],
-        rec: "Option A can go straight on to the next stage. If you prefer option B's layout, it has to lose four storeys first, and the sunlight has to be checked again."
+        tk: "Code and sunlight", th: ["Check", "Result", "Required"],
+        tr: [["18 rules", "All met", "18"], ["Height", "45.6 m", "Under 50 m"], ["Solstice sun to the north", "2.6 h", "At least 2 h"]],
+        rec: "It can go straight on to the next stage. The road height ratio on the north has only 0.5 m to spare, so raising the roof plant or the parapet later needs checking again first; the next step is to detail the planting and drainage of the roof terraces."
       } },
     { team: [0, 1, 3], docs: [3], hi: 0,
       zh: {
-        notes: ["3 個方案的容積樓地板面積", "外牆受熱與空調負荷", "結構、外牆、機電數量"],
-        sum: "<b>方案 A</b> 最省：每坪造價比方案 B 低 <b>6%</b>，差距主要來自結構與外牆。",
+        notes: ["容積樓地板面積", "外牆受熱與空調負荷", "結構、外牆、機電數量"],
+        sum: "這個方案每坪造價估計 <b>18.6 萬元</b>，還有大約 <b>4%</b> 可以省，主要在外牆鰭片與逐層退台。",
         pts: [
-          "每坪造價概算：方案 A <b>18.6 萬元</b>、方案 B 19.8 萬元、方案 C 19.1 萬元。",
-          "方案 B 多 4 層，柱與基礎加大，每坪鋼筋用量多 <b>11%</b>。",
-          "方案 C 的曲面外牆有 <b>38%</b> 是非標準單元，外牆單價最高。",
-          "方案 A 的標準層重複 <b>11 次</b>，模板與帷幕單元可以重複使用。"
+          "每坪造價概算 <b>18.6 萬元</b>：結構 34%、外牆 22%、機電 27%、其他 17%。",
+          "逐層退台，部分柱位需要轉換，每坪鋼筋用量多 <b>5%</b>。",
+          "垂直鰭片每 1.5 m 一道，約佔外牆造價 <b>30%</b>；放寬到 1.8 m 外觀差異不大。",
+          "弧形樓板邊統一成同一個半徑，帷幕單元和模板就能在各層重複使用。"
         ],
-        tk: "造價概算", th: ["方案", "每坪造價", "結構", "外牆"],
-        tr: [["方案 A", "18.6 萬", "基準", "基準"], ["方案 B", "19.8 萬", "+9%", "+3%"], ["方案 C", "19.1 萬", "+2%", "+12%"]],
-        rec: "以成本為優先的話，選方案 A。若想保留方案 C 的造型，把曲面集中在低樓層，估計可以收回大約一半的外牆價差。"
+        tk: "造價概算", th: ["項目", "每坪", "可省"],
+        tr: [["結構", "6.3 萬", "1.5%"], ["外牆", "4.1 萬", "2%"], ["機電", "5.0 萬", "0.5%"]],
+        rec: "鰭片間距從 1.5 m 放寬到 1.8 m、退台柱位對齊下層柱線，估計可以省下大約 <b>4%</b>，每坪約 0.7 萬元，造型幾乎不變。"
       },
       en: {
-        notes: ["Floor areas of the 3 options", "Heat on the facades, cooling load", "Structure, facade and services quantities"],
-        sum: "<b>Option A</b> costs the least: <b>6%</b> less per square metre than option B. Most of the difference is in the structure and the facade.",
+        notes: ["Floor area", "Heat on the facades, cooling load", "Structure, facade and services quantities"],
+        sum: "The scheme is estimated at <b>NT$56,300</b> per m², with about <b>4%</b> still to save, mostly in the facade fins and the floor-by-floor setbacks.",
         pts: [
-          "Estimated cost per m²: option A <b>NT$56,300</b>, option B NT$59,900, option C NT$57,800.",
-          "Option B has four more storeys, so its columns and foundations are larger: <b>11%</b> more reinforcement per m².",
-          "<b>38%</b> of option C's curved facade is non-standard units, which gives it the highest facade rate.",
-          "Option A repeats its typical floor <b>11 times</b>, so formwork and curtain-wall units can be reused."
+          "Estimated cost <b>NT$56,300</b> per m²: structure 34%, facade 22%, building services 27%, other 17%.",
+          "The floors step back one by one, so some columns need transferring: <b>5%</b> more reinforcement per m².",
+          "The vertical fins, one every 1.5 m, are about <b>30%</b> of the facade cost; at 1.8 m the facade would look much the same.",
+          "With one radius for every curved slab edge, curtain-wall units and formwork can be reused from floor to floor."
         ],
-        tk: "Cost estimate", th: ["Option", "Per m²", "Structure", "Facade"],
-        tr: [["Option A", "NT$56,300", "Baseline", "Baseline"], ["Option B", "NT$59,900", "+9%", "+3%"], ["Option C", "NT$57,800", "+2%", "+12%"]],
-        rec: "If cost comes first, choose option A. To keep option C's form, keep the curves to the lower floors: we estimate that recovers about half of the difference in facade cost."
+        tk: "Cost estimate", th: ["Item", "Per m²", "To save"],
+        tr: [["Structure", "NT$19,100", "1.5%"], ["Facade", "NT$12,400", "2%"], ["Building services", "NT$15,100", "0.5%"]],
+        rec: "Spacing the fins at 1.8 m instead of 1.5 m and lining the setback columns up with those below would save about <b>4%</b>, around NT$2,250 per m², with almost no change to the form."
       } },
     { team: [2, 3, 4], docs: [2], hi: 0,
       zh: {
