@@ -150,6 +150,16 @@
     // blended, so a moving page shows no double image and a resting page is always sharp. Frames load nearest-first;
     // until a frame arrives the nearest loaded frame of the same sequence shows.
     var story = null, storyOn = false, storyA = 0;
+    // The frames' lighter versions, beside each NAME.jpg: NAME.webp (1600x900), m/NAME.webp (1280x720) and
+    // t/NAME.webp (400x225, the preview layer). Which exist is set here for now (later from the manifest); ?webp=0: the
+    // JPEGs only, as before. m/ where the screen needs no more than 1400 px of picture across (the cover crop: a phone
+    // held upright shows the frame by its height). A folder whose first lighter frame fails goes back to its JPEGs.
+    var FRAME_VARIANTS = { webp: true, m: true, t: true };
+    var frameVar = (function () {
+      var v = FRAME_VARIANTS, on = !/[?&]webp=0\b/.test(location.search);
+      var need = Math.max(innerWidth, innerHeight * 16 / 9) * Math.min(window.devicePixelRatio || 1, 1.5);
+      return { webp: on && !!v.webp, m: on && !!v.webp && !!v.m && need <= 1400, t: on && !!v.t };
+    })();
     var PRE = 0.6; // the opening's frames before "hello" play over stations -0.6..0 (the first word coming in)
     function ssr(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
     // how dark the sky is at an hour (0 full day … 1 night); hours past 24 are the next day
@@ -323,22 +333,53 @@
       var busy = 0, want = 0, dayAt = 0, nearDay = false, nearServices = false, dirty = true, lastKey = "", trimAt = 0, self;
       var shown = null; // the frame on screen: { L, k, cams, ox, oy, w, h } (canvas pixels)
       var view = { kx: 1, ky: 1, x: 0, y: 0 }; // canvas pixels -> viewport CSS pixels
+      // the lighter versions per folder (frameVar): big "m" (m/*.webp), "w" (*.webp) or "j" (the JPEGs); t: previews.
+      // Each folder is tried with one request first (bp, tp: 1 trying, 2 there): a missing version costs one 404, not one
+      // a frame; until the first answer the folder's other frames load as JPEGs and its other previews wait.
+      var tbusy = 0, wbusy = 0, tScanAt = 0, dirs = {};
+      function dirOf(f) {
+        var d = f.src.slice(0, f.src.lastIndexOf("/") + 1);
+        return dirs[d] || (dirs[d] = { d: d, big: frameVar.webp ? (frameVar.m ? "m" : "w") : "j", t: frameVar.t });
+      }
+      function varSrc(f, sub) {
+        var D = dirOf(f), nm = f.src.slice(D.d.length);
+        return /\.jpe?g$/i.test(nm) ? D.d + sub + nm.replace(/\.jpe?g$/i, ".webp") : null;
+      }
+      function bigSrc(f) { var D = dirOf(f); return D.big === "j" ? f.src : varSrc(f, D.big === "m" ? "m/" : "") || f.src; }
 
+      // Frames load nearest-first around the page; moving, a little further ahead of it than behind it, the closest
+      // ahead first from where the page will be when they arrive (flow: set by update from the sequence on screen).
       function nearest(l, at, st) {
-        var best = -1, bd = 1e9;
-        for (var i = 0; i < l.length; i++) if (l[i].st === st) { var d = Math.abs(i - at); if (st === 0 && d > (l === seq || l.dense ? 22 : 16)) continue; if (d < bd) { bd = d; best = i; } }
+        var best = -1, bd = 1e9, win = l === seq || l.dense ? 22 : 16;
+        var go = st === 0 && l === flow.L && flow.moving ? flow.dir : 0, lead = go ? Math.min(win / 2, Math.abs(flow.v) * flow.lat) : 0;
+        var hi = go ? win + 4 : win, lo = go ? 6 : win, mid = at + go * lead;
+        for (var i = 0; i < l.length; i++) if (l[i].st === st) {
+          var d = Math.abs(i - at);
+          if (st === 0 && d > (go ? ((i - at) * go >= 0 ? hi : lo) : (l === seq || l.dense ? 22 : 16))) continue;
+          if (go) { var e = (i - mid) * go; d = e >= 0 ? e : -e * 2.5; }
+          if (d < bd) { bd = d; best = i; }
+        }
         return best;
       }
+      // how the page moves through the sequence on screen: its list and place, direction (+1 on down the page), speed
+      // (frames a second), moving or at rest; lat: how long a frame takes to arrive (s). Each list keeps its own frames
+      // per screen (fps) for the warming ahead. NET: frames in flight at most (HTTP/2): 8 decoded, previews and warming.
+      var flow = { L: null, at: 0, t: 0, y: 0, dir: 1, v: 0, still: -1e9, moving: false, lat: 0.3 }, NET = 12;
       // while the opening plays by itself: the next frames ahead of it first
       function ahead(l, at) {
         for (var i = Math.max(0, Math.floor(at)); i < Math.min(l.length, Math.floor(at) + 17); i++) if (l[i].st === 0) return i;
         return nearest(l, at, 0);
       }
       function load(l, i) {
-        var f = l[i], img = new Image(); f.st = 1; busy++; left--;
+        var f = l[i], img = new Image(), D = dirOf(f), viaVar = D.big !== "j" && D.bp !== 1, t0 = performance.now(); f.st = 1; busy++; left--; f.ld = img;
+        if (viaVar && !D.bp) { D.bp = 1; f.probe = D; }
         img.decoding = "async";
+        if (l === flow.L && Math.abs(i - flow.at) < 3) img.fetchPriority = "high"; // the frame on screen
         img.onload = function () {
           var done = function () {
+            if (f.ld !== img) return; // let go meanwhile (trimCache)
+            if (f.probe) { f.probe.bp = 2; f.probe = null; }
+            f.ld = null; flow.lat += (Math.min(2, (performance.now() - t0) / 1000) - flow.lat) * 0.2;
             f.st = 2; f.img = img; busy--; dirty = true; if (f.isSeq) self.ready = true; if (f.isIntro) self.introReady = true;
             if (f.isLead && self.leadFailed) { f.st = 3; f.img = null; } // arrived after the lead was given up: not kept
             if (f.isUp && self.upFailed) { f.st = 3; f.img = null; }
@@ -347,7 +388,10 @@
           if (img.decode) img.decode().then(done, done); else done();
         };
         img.onerror = function () {
-          f.st = 3; busy--;
+          if (f.ld !== img) return;
+          // no lighter version here: the whole folder goes back to its JPEGs (tried once), this frame first
+          if (viaVar) { viaVar = false; D.big = "j"; f.probe = null; img.src = f.src; return; }
+          f.ld = null; f.st = 3; busy--;
           if (f === main[0]) self.failed = true;
           if (dayL && f === dayL[dayKeys[0]]) self.dayFailed = true;
           // a missing station frame of the one-take: the opening goes back to the photographs
@@ -372,7 +416,7 @@
           }
           pump();
         };
-        img.src = f.src;
+        img.src = viaVar ? bigSrc(f) : f.src;
       }
       // the day's section frames first, then the one nearest to where the page is
       function dayNext() {
@@ -384,12 +428,22 @@
       // page (ahead of it while it plays by itself); then the services' station frames, then whatever is nearest to
       // where the page is; from the last service line on, the day behind the sections comes before the rest, and
       // before the day the lead into VISION (self.lead: its frames nearest to the page) while the page is near it.
+      // Beside the frames (self.net: in the page), the previews and the warming (thumbs, warm), each in its own lanes.
+      // While the page moves fast (more than 8 frames a second) a whole frame mostly arrives after the page has passed
+      // it: the bandwidth goes to the previews then (3 frames in flight, 8 previews, no warming); slower or at rest, to
+      // the frames (8 in flight, 4 previews, the warming beside them).
+      function lanes() { var f = flow.moving && Math.abs(flow.v) > 8; return { big: f ? 3 : 8, t: f ? 8 : 4, w: f ? 0 : 4 }; }
       function pump() {
-        while (busy < 6 && left > 0) {
+        // while the opening's video waits or plays, the network is mostly the video's: the station frames load as ever
+        // (its hand-over and its fallback), but the opening's other frames (the video shows them), the previews and the
+        // warming come after it
+        var vHold = !!auto && typeof vid !== "undefined" && !!vid && !vid.failed;
+        if (self.net && !vHold) { thumbs(); warm(); }
+        while (busy < (self.net ? lanes().big : 6) && left > 0) {
           var l = seq, k = -1, j, iOk = iL && !self.introFailed, ld = self.lead;
           if (iOk) {
             for (j = 0; j < iKeys.length && k < 0; j++) if (iL[iKeys[j]].st === 0) k = iKeys[j];
-            if (k < 0 && nearIntro) k = auto ? ahead(iL, introAt) : nearest(iL, introAt, 0);
+            if (k < 0 && nearIntro && !vHold) k = auto ? ahead(iL, introAt) : nearest(iL, introAt, 0);
             if (k >= 0) l = iL;
           }
           if (k < 0) { l = seq; for (j = 0; j < sKeys.length && k < 0; j++) if (seq[sKeys[j]].st === 0) k = sKeys[j]; }
@@ -402,17 +456,109 @@
           if (k < 0 && dayL && nearDay) { l = dayL; k = dayNext(); }
           if (k < 0 && nearServices) { l = seq; k = nearest(seq, want, 0); }
           if (k < 0 && dayL && nearDay) { l = dayL; k = dayNext(); }
-          if (k < 0 && iOk && nearIntro) { l = iL; k = nearest(iL, introAt, 0); }
+          if (k < 0 && iOk && nearIntro && !vHold) { l = iL; k = nearest(iL, introAt, 0); }
           if (k < 0) return;
           load(l, k);
         }
       }
-      // Keep only the active neighbourhood decoded, plus the shared chapter endpoints.
+      // The preview layer: every frame's small picture (t/), a few at a time once the station frames are in; the
+      // stretch around the page first (ahead as far as the warming goes), then every sequence the page can still show,
+      // nearest to its place. Kept as loaded, not decoded (about 10 KB each): drawn only while a frame is missing.
+      function keysIn() {
+        var ok = function (L, K) { return !L || K.every(function (i) { return L[i].st >= 2; }); };
+        // (the opening's and the way up's only while the page is near them: they load only then)
+        return ok(seq, sKeys) && (!iL || self.introFailed || !nearIntro || ok(iL, iKeys)) && (!self.up || self.upFailed || !self.up.near || ok(upL, upKeys));
+      }
+      function tNear(l, at, ahead, behind) {
+        var best = -1, bd = 1e9, go = flow.dir;
+        for (var i = 0; i < l.length; i++) {
+          var f = l[i]; if (f.ts || f.st === 3) continue;
+          var e = (i - at) * go; if (e > ahead || -e > behind) continue;
+          var d = e >= 0 ? e : -e * 2; if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+      }
+      // the sequence the page goes on into past A's end (or back into past its start) and where it starts there, when
+      // the reach goes past it: the services -> the way up (or the lead, the day), the lead -> the day, the opening ->
+      // the services; back from the way up (or the lead, the day) into the services
+      function spill(A, reach) {
+        var nx = upL && !self.upFailed ? upL : leadL && !self.leadFailed ? leadL : dayL && !self.dayFailed ? dayL : null;
+        if (flow.dir > 0) {
+          var rest = reach - (A.length - 1 - flow.at), B = A === seq ? nx : A === leadL ? dayL : A === iL ? seq : null;
+          return B && rest > 0 ? { L: B, at: 0, reach: rest } : null;
+        }
+        var back = reach - flow.at;
+        return back > 0 && A !== seq && A === nx ? { L: seq, at: seq.length - 1, reach: back } : null;
+      }
+      function thumbs() {
+        var tl = lanes().t;
+        if (!frameVar.t || tbusy >= tl || !keysIn()) return;
+        var A = flow.L, reach = A ? Math.round((A.fps || 30) * 3) : 0, now = performance.now();
+        while (tbusy < tl) {
+          var l = null, k = -1, near = false;
+          if (A) { k = tNear(A, flow.at, reach, 30); if (k >= 0) { l = A; near = true; } }
+          // (on past the end of the sequence into the next one, as far as the reach goes)
+          var sp = k < 0 && A ? spill(A, reach) : null;
+          if (sp) { k = tNear(sp.L, sp.at, sp.reach, 0); if (k >= 0) { l = sp.L; near = true; } }
+          if (k < 0 && now - tScanAt > 400) {
+            var cand = [[seq, want], [upL && !self.upFailed ? upL : null, self.up ? self.up.at : 0], [leadL && !self.leadFailed ? leadL : null, self.lead ? self.lead.at : 0],
+              [dayL && !self.dayFailed ? dayL : null, dayAt], [iL && !self.introFailed && nearIntro ? iL : null, introAt]];
+            for (var c = 0; c < cand.length && k < 0; c++) if (cand[c][0]) { k = tNear(cand[c][0], cand[c][1], 1e9, 1e9); if (k >= 0) l = cand[c][0]; }
+            if (k < 0) tScanAt = now; // all in (or none to have): looked at again in a while
+          }
+          if (k < 0) return;
+          if (!loadThumb(l[k], near)) return;
+        }
+      }
+      function loadThumb(f, near) {
+        var D = dirOf(f), src = D.t ? varSrc(f, "t/") : null;
+        if (!src) { f.ts = 3; return true; }
+        if (D.tp === 1) return false; // the folder's first preview still on its way
+        var im = new Image(), probe = !D.tp; f.ts = 1; tbusy++; if (probe) D.tp = 1;
+        im.decoding = "async"; im.fetchPriority = near ? "high" : "low";
+        im.onload = function () { tbusy--; f.ts = 2; f.tim = im; if (probe) D.tp = 2; dirty = true; pump(); };
+        // the first missing preview: none for that folder
+        im.onerror = function () { tbusy--; f.ts = 3; D.t = false; if (probe) D.tp = 2; pump(); };
+        im.src = src;
+        return true;
+      }
+      // The warming: the frames past the decoded ones, ahead of the page as it last moved (about three screens, by the
+      // sequence's frames per screen), fetched into the browser's own cache only, not decoded; decoded later from there
+      // when the page comes near (load()), without waiting for the network.
+      function warm() {
+        var A = flow.L; if (!A || typeof fetch !== "function") return;
+        var win = A === seq || A.dense ? 22 : 16, reach = Math.round((A.fps || 30) * 3), c = Math.round(flow.at), dir = flow.dir;
+        while (wbusy < Math.min(lanes().w, NET - busy - tbusy)) {
+          var f = null;
+          for (var d = win + 5; d <= reach && !f; d++) { var i = c + dir * d; if (i < 0 || i >= A.length) break; if (A[i].st === 0 && !A[i].w && known(A[i])) f = A[i]; }
+          var sp = f ? null : spill(A, reach);
+          for (d = 0; sp && d <= sp.reach && !f; d++) { var j = sp.at + dir * d; if (j < 0 || j >= sp.L.length) break; if (sp.L[j].st === 0 && !sp.L[j].w && known(sp.L[j])) f = sp.L[j]; }
+          if (!f) return;
+          warmOne(f);
+        }
+      }
+      function known(f) { var D = dirOf(f); return D.big === "j" || D.bp === 2; } // (warmed in the version that will be drawn)
+      function warmOne(f) {
+        var D = dirOf(f), url = bigSrc(f), again = false; f.w = 1; wbusy++;
+        fetch(url, { priority: "low" }).then(function (r) {
+          // no lighter version: the folder's JPEGs from now on (this frame warmed again as one)
+          if (!r.ok) { if (url !== f.src) { D.big = "j"; again = true; } throw 0; }
+          return r.arrayBuffer();
+        }).then(function () { f.w = 2; }, function () { f.w = again ? 0 : 3; }).then(function () { wbusy--; pump(); });
+      }
+      // Keep only the active neighbourhood decoded, plus the shared chapter endpoints. Moving, the frames the page has
+      // passed go sooner (10 behind it); one still on its way and well out of reach is let go (its download stopped).
       function trimCache(l, at, radius, keys) {
         if (!l) return;
+        var go = l === flow.L && flow.moving ? flow.dir : 0;
         l.forEach(function (f, i) {
-          if (f.st === 2 && !f.pinned && Math.abs(i - at) > radius && keys.indexOf(i) < 0) {
+          if (f.pinned || keys.indexOf(i) >= 0) return;
+          var r = go && (i - at) * go < 0 ? Math.min(radius, 10) : radius;
+          if (f.st === 2 && Math.abs(i - at) > r) {
             f.img = null; f.st = 0; left++;
+          } else if (f.st === 1 && f.ld && (radius < 0 || Math.abs(i - at) > r + 8)) {
+            var im = f.ld; f.ld = null; im.onload = im.onerror = null; im.src = ""; f.st = 0; busy--; left++;
+            if (f.probe) { f.probe.bp = 0; f.probe = null; } // (the folder's try let go: the next frame tries)
           }
         });
       }
@@ -673,7 +819,7 @@
         return lineFrame(k, q - S_POS - k);
       }
       self = {
-        ready: false, failed: false, day: !!dayL, dayFailed: false, m: m, fi: 0, sw: 0, di: -1, dark: 0,
+        net: true, ready: false, failed: false, day: !!dayL, dayFailed: false, m: m, fi: 0, sw: 0, di: -1, dark: 0,
         // (with the way up: in its frames, from WHY NOW's to its last, which is the day's top frame; see update)
         climb: climbTop ? (upL ? { from: UWHY, top: UEND, src: upL[UEND].src, map: null } : { from: dayKeys[3], top: climbTop, src: dayL[climbTop].src, map: null }) : null,
         dayClimb: climbTop ? { from: dayKeys[3], top: climbTop, src: dayL[climbTop].src, map: null } : null,
@@ -690,7 +836,11 @@
         // every station frame of the opening has arrived (or failed)
         cacheInfo: function () {
           var loaded = function(l) { return l ? l.filter(function(f) { return f.st === 2; }).length : 0; };
-          return { services: loaded(seq), intro: loaded(iL), day: loaded(dayL), lead: loaded(leadL), up: loaded(upL), busy: busy };
+          // (previews: small pictures in; warmed: frames fetched ahead into the browser's cache; formats: per folder)
+          var cnt = function (key, v) { var n = 0; [iL, seq, dayL, leadL, upL].forEach(function (l) { if (l) l.forEach(function (f) { if (f[key] === v && !f._c) { f._c = 1; n++; } }); }); [iL, seq, dayL, leadL, upL].forEach(function (l) { if (l) l.forEach(function (f) { f._c = 0; }); }); return n; };
+          var fm = {}; Object.keys(dirs).forEach(function (d) { fm[d] = dirs[d].big + (dirs[d].t ? "+t" : ""); });
+          return { services: loaded(seq), intro: loaded(iL), day: loaded(dayL), lead: loaded(leadL), up: loaded(upL), busy: busy,
+            previews: cnt("ts", 2), warmed: cnt("w", 2), decoded: cnt("st", 2), inflight: [busy, tbusy, wbusy], formats: fm };
         },
         introKeysReady: function () { return !iL || self.introFailed || iKeys.every(function (k) { return iL[k].st >= 2; }); },
         // a world point -> where it is on screen now ([x, y] viewport CSS pixels, with the cover crop and the lens
@@ -737,7 +887,8 @@
               // from the brand to the positioning line (scrolled, 3 -> 4) along the camera's path; the autoplayed part as it was
               ifi = is === 3 ? arcAt(iArc, iMap[3], iMap[4], ease(iq - 3)) : iMap[is] + (iMap[is + 1] - iMap[is]) * (iq - is);
             }
-            introAt = ifi; nearIntro = p < 3.6;
+            // (while the video plays the opening its frames are not needed: the ones from the logo on are loaded and kept)
+            introAt = self.vid ? iMap[3] : ifi; nearIntro = p < 3.6;
           }
           self.ifi = ifi;
           var fi = seqAt(p);
@@ -794,11 +945,27 @@
             up.at = ui; up.near = p > 8.6;
           }
           want = fi; dayAt = di; nearDay = p > 8.4 && !(up && !self.upFailed); nearServices = p > 3.4 && p < 9.2;
+          // the sequence for where the page is; while none of its frames has loaded, the services' (the story's first frame)
+          var L = seq, at = fi, cams = seqCam, tag = svOk ? "s" : "f";
+          if (ifi >= 0 && p < S_POS) { L = iL; at = ifi; cams = iCam; tag = "i"; }
+          else if (upOn) { L = upL; at = ui; cams = upCam; tag = "u"; }
+          else if (leadOn) { L = leadL; at = li; cams = leadCam; tag = "l"; }
+          else if (dayOn) { L = dayL; at = di; cams = dayCam; tag = "d"; }
+          // how the page moves through it (flow, for the loading): direction and speed in its frames, and its frames per
+          // screen of scroll (measured as the page moves)
+          var fnow = performance.now(), fdt = (fnow - flow.t) / 1000, fda = at - flow.at;
+          if (flow.L === L && fdt > 0 && fdt < 0.5) {
+            flow.v += (fda / fdt - flow.v) * (1 - Math.exp(-fdt / 0.25));
+            if (Math.abs(fda) > 0.02) { flow.dir = fda > 0 ? 1 : -1; flow.still = fnow; }
+            var fdy = Math.abs(window.scrollY - flow.y);
+            if (fdy > 2 && Math.abs(fda) > 0.01) L.fps = (L.fps || 30) + (Math.min(200, Math.abs(fda) / fdy * innerHeight) - (L.fps || 30)) * 0.1;
+          } else flow.v = 0;
+          flow.L = L; flow.at = at; flow.t = fnow; flow.y = window.scrollY; flow.moving = fnow - flow.still < 400;
           var clock = performance.now();
           if (clock - trimAt > 150) {
             trimAt = clock;
             trimCache(seq, fi, nearServices ? 28 : -1, sKeys);
-            trimCache(iL, ifi, nearIntro ? 22 : -1, iKeys || []);
+            trimCache(iL, introAt, nearIntro ? 22 : -1, iKeys || []);
             trimCache(dayL, di, nearDay ? 22 : -1, dayKeys || []);
             if (lead && !self.leadFailed) trimCache(leadL, li, lead.near ? 28 : -1, []);
             if (up && !self.upFailed) trimCache(upL, ui, up.near ? 28 : -1, upKeys);
@@ -809,30 +976,41 @@
           self.fi = fi; self.di = upOn ? -1 : dayOn ? di : -1; self.ui = upOn ? ui : -1;
           // how dark the day behind the sections is (0 day … 1 night), for the veil
           self.dark = upOn ? (upH ? darkAt(upH[Math.round(ui)]) : 0) : dayOn && dayH ? darkAt(leadOn && leadH ? leadH[Math.round(li)] : dayH[Math.round(di)]) : 0;
-          if (left > 0) pump();
+          pump();
           var dpr = Math.min(window.devicePixelRatio || 1, 1.5, IW / Math.max(1, cv.clientWidth)), W = Math.round(cv.clientWidth * dpr) || 1, H = Math.round(cv.clientHeight * dpr) || 1;
           if (cv.width !== W || cv.height !== H) {
             cv.width = W; cv.height = H; dirty = true;
             var r = cv.getBoundingClientRect();
             view = { kx: r.width / W, ky: r.height / H, x: r.left, y: r.top };
           }
-          // the sequence for where the page is; while none of its frames has loaded, the services' (the story's first frame)
-          var L = seq, at = fi, cams = seqCam, tag = svOk ? "s" : "f";
-          if (ifi >= 0 && p < S_POS) { L = iL; at = ifi; cams = iCam; tag = "i"; }
-          else if (upOn) { L = upL; at = ui; cams = upCam; tag = "u"; }
-          else if (leadOn) { L = leadL; at = li; cams = leadCam; tag = "l"; }
-          else if (dayOn) { L = dayL; at = di; cams = dayCam; tag = "d"; }
-          var k = pick(L, at);
+          var k = pick(L, at), th = null, vd = self.vid;
+          // the preview layer: the frame wanted has not arrived (the nearest that has is more than a frame and a half
+          // away, or none has) but its small picture has: that, enlarged and very lightly softened, until the frame comes.
+          // Still one picture on screen, never two.
+          if (frameVar.t && (k < 0 || Math.abs(k - at) > 1.5)) {
+            var r0 = Math.round(at), tk = [r0, r0 + (at >= r0 ? 1 : -1)].filter(function (j) { return L[j] && L[j].ts === 2; })[0];
+            if (tk !== undefined) { k = tk; th = L[tk].tim; }
+          }
           if (k < 0 && L !== seq) { L = seq; cams = seqCam; tag = svOk ? "s" : "f"; k = pick(seq, fi); }
-          if (k >= 0) {
+          if (vd && ifi >= 0 && p < S_POS && vd.readyState >= 2) {
+            // the opening's video (autoplay): drawn as its frame would be, with the same crop (frames' aspect)
+            var vk = Math.max(0, Math.min(iL.length - 1, Math.round(ifi))), vc = iFit(vk), vs = Math.max(W / IW, H / IH);
+            var vw = IW * vs, vh = IH * vs, vx = (W - vw) * vc[0], vy = (H - vh) * vc[1];
+            cx.globalAlpha = 1; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+            cx.drawImage(vd, vx, vy, vw, vh);
+            shown = { L: iL, k: vk, cams: iCam, ox: vx, oy: vy, w: vw, h: vh, gl: null };
+            self.seq = "i"; self.frame = vk; self.introReady = true; lastKey = "";
+            cv.dataset.sequence = "i"; cv.dataset.frame = vk;
+          } else if (k >= 0) {
             // a phone held upright: through the service lines the frame fills the top of the screen only (the building in
             // the upper part, the AI workspace on paper below it); it eases in over the overview and out at the day
             var band = L === seq && svOk && W / H < 0.8 ? ssr(S_POS + 0.3, S_POS + 0.9, p) * (1 - ssr(NS - 1.15, NS - 1, p)) : 0;
             var BH = H * (1 - 0.46 * band); // services.js keeps its workspace below this (0.54 of the screen)
             var fc = L === iL ? iFit(k) : L === upL ? uFit(k) : L === leadL ? lFit(k) : L === seq && svOk ? sFit(k, BH) : focus, key = tag + k + "|" + fc[0].toFixed(4) + "," + fc[1].toFixed(4) + "|" + band.toFixed(3);
             var gl = null, g0 = Math.floor(at), gt = at - g0;
-            if ((L === dayL || L === upL) && !reduce && !band && gt > 0.01 && gt < 0.99 && g0 + 1 < L.length && L[g0].st === 2 && L[g0 + 1].st === 2) gl = glide(g0, L === upL);
+            if (!th && (L === dayL || L === upL) && !reduce && !band && gt > 0.01 && gt < 0.99 && g0 + 1 < L.length && L[g0].st === 2 && L[g0 + 1].st === 2) gl = glide(g0, L === upL);
             if (gl) key += "~" + g0 + "+" + gt.toFixed(3);
+            if (th) key += "|t";
             // Route B: the film at rest (its place has not moved for a quarter of a second) on a frame with a still
             var restE = null, upPlus = false;
             if (PL) {
@@ -855,12 +1033,18 @@
               else if (restE && plusA > 0.003) { cx.globalAlpha = plusA; cx.drawImage(restE, ox, oy, w, h); cx.globalAlpha = 1; }
             };
             if (dirty || key !== lastKey) {
-              var img = L[k].img, iw = img.naturalWidth, ih = img.naturalHeight, s = Math.max(W / iw, BH / ih), w = iw * s, h = ih * s;
+              // (sized as the frame itself, IW across, whichever version is drawn: the full frame, m/ or the preview)
+              var img = th || L[k].img, iw = IW, ih = IW * img.naturalHeight / img.naturalWidth, s = Math.max(W / iw, BH / ih), w = iw * s, h = ih * s;
               var ox = (W - w) * fc[0], oy = band > 0 ? (BH - h) * fc[1] : (H - h) * fc[1];
               cx.globalAlpha = 1; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+              // the preview enlarged: softened by about a quarter of its own pixel, drawn a little larger so the edge stays full
+              var tb = th ? Math.min(3, 0.25 * w / img.naturalWidth) : 0, draw = function () {
+                if (!tb) { cx.drawImage(img, ox, oy, w, h); return; }
+                cx.filter = "blur(" + tb.toFixed(2) + "px)"; cx.drawImage(img, ox - 2 * tb, oy - 2 * tb, w + 4 * tb, h + 4 * tb); cx.filter = "none";
+              };
               if (band > 0) {
                 cx.fillStyle = "#f6f4ee"; cx.fillRect(0, 0, W, H);
-                cx.drawImage(img, ox, oy, w, h); drawPlus(ox, oy, w, h, s);
+                draw(); drawPlus(ox, oy, w, h, s);
                 var gy = BH - Math.min(BH * 0.22, 140 * dpr), gr = cx.createLinearGradient(0, gy, 0, BH);
                 gr.addColorStop(0, "rgba(246,244,238,0)"); gr.addColorStop(1, "rgba(246,244,238,1)");
                 cx.fillStyle = gr; cx.fillRect(0, gy, W, BH - gy + 1);
@@ -877,10 +1061,10 @@
                 else { put(L[g0].img, gt, gl.a, 1); put(L[g0 + 1].img, gt - 1, gl.b, gt); }
                 cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
                 drawPlus(ox, oy, w, h, s);
-              } else { cx.drawImage(img, ox, oy, w, h); drawPlus(ox, oy, w, h, s); }
+              } else { draw(); drawPlus(ox, oy, w, h, s); }
               shown = { L: L, k: k, cams: cams, ox: ox, oy: oy, w: w, h: h, gl: gl ? [g0, gt] : null };
               self.seq = tag; self.frame = k; dirty = false; lastKey = key;
-              cv.dataset.sequence = tag; cv.dataset.frame = k;
+              cv.dataset.sequence = tag; cv.dataset.frame = k; cv.dataset.preview = th ? 1 : 0;
             }
           }
           // the services' line, step and progress (window.PRISM_STORY.svc): line k from SV_IN past station 4+k to
@@ -926,6 +1110,9 @@
           else { var v = (x - SPLIT) / (1 - SPLIT); f = iMap[2] + (iMap[3] - iMap[2]) * (v * (2 - v)); }
           return { p: introP(f), f: f };
         },
+        // the station that shows the opening's frame f (for the opening's video, which brings its own f); the video
+        // element while it plays the opening (set by the autoplay; update draws it in place of the frames)
+        introP: iL ? introP : null, vid: null,
         // the sequence and fractional frame for the scrolled stations 3-10 (as update() picks them; for checking the pacing)
         at: function (p) {
           if (iL && !self.introFailed && p < S_POS) return { s: "i", f: arcAt(iArc, iMap[3], iMap[4], ease(Math.max(0, p - 3))) };
@@ -1118,12 +1305,78 @@
       // anything else that moves the page meanwhile (the scroll bar, the browser putting the page back) goes back up
       window.addEventListener("scroll", function () { if (auto && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" }); }, { passive: true });
     }
-    // starts once the opening's station frames are in (or the photographs are up); never waits more than 3 s
+    // The opening as a video (render/intro-video.py): the one-take's frames with a rendered in-between between each two,
+    // laid out on the autoplay's own timing (introAuto) at 30 fps, so it plays smoothly while it downloads instead of
+    // waiting for a hundred separate pictures. Its map (intro.json: f, each video frame's place in the one-take) keeps
+    // the words on their moments; it is drawn into the film's canvas as a frame would be (the same crop, story.vid), and
+    // its last frame is the logo frame (beats.name) the page goes on from. Phones get the smaller one. It starts once it
+    // can play through (at most `wait` ms; else the frames play, as before); if it stalls or fails on the way, the frames
+    // take over where it was. Not with reduced motion, a link to a section or a page opened further down (no autoplay),
+    // nor with ?video=0. (To move into the manifest.)
+    var INTRO_VIDEO = { src: "assets/story/intro.mp4", srcM: "assets/story/intro-m.mp4", map: "assets/story/intro.json", wait: 4000, narrow: 820 };
+    var vid = null; // { el, map, ok: can play through, on: playing, failed, t: its time last seen, tAt: when it last moved, endAt }
+    function vidX() { return vid && vid.map ? clamp01(vid.el.currentTime * vid.map.fps / (vid.map.f.length - 1)) : 0; }
+    function vidDrop() {
+      if (!vid) return;
+      if (storyOn && story) story.vid = null;
+      var e = vid.el; e.pause(); e.removeAttribute("src"); try { e.load(); } catch (er) {} if (e.parentNode) e.parentNode.removeChild(e);
+    }
+    function vidFail() {
+      if (!vid || vid.failed) return;
+      // the frames take over from where the video was (the same x of the autoplay's time)
+      if (vid.on && auto === 2) autoT0 = performance.now() - vidX() * AUTO_T * 1000;
+      vid.failed = true; vid.on = false; vidDrop();
+      var ds0 = window.PRISM_STORY; if (ds0) ds0.introVideo = "failed";
+    }
+    if (auto && !/[?&]video=0\b/.test(location.search) && window.fetch) {
+      var vEl = document.createElement("video");
+      if (vEl.canPlayType && vEl.canPlayType("video/mp4")) {
+        vid = { el: vEl, map: null, ok: false, on: false, failed: false, t: -1, tAt: 0, endAt: 0 };
+        vEl.muted = true; vEl.defaultMuted = true; vEl.playsInline = true; vEl.preload = "auto";
+        ["muted", "playsinline", "aria-hidden"].forEach(function (a) { vEl.setAttribute(a, a === "aria-hidden" ? "true" : ""); });
+        // on the page (a browser may hold back a video that is not), but not seen: the canvas shows it
+        vEl.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+        vEl.addEventListener("canplaythrough", function () { if (vid) vid.ok = true; });
+        vEl.addEventListener("error", vidFail);
+        vEl.src = innerWidth <= INTRO_VIDEO.narrow ? INTRO_VIDEO.srcM : INTRO_VIDEO.src;
+        document.body.appendChild(vEl);
+        fetch(INTRO_VIDEO.map).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (j && j.fps > 0 && Array.isArray(j.f) && j.f.length > 1) vid.map = j; else vidFail();
+        }).catch(vidFail);
+        try { vEl.load(); } catch (er) {}
+      } else vEl = null;
+    }
+    // starts once the opening's station frames are in (or the photographs are up); never waits more than 3 s.
+    // With the video: once it can play through and the one-take is live (never more than INTRO_VIDEO.wait)
     function autoTick(now) {
+      if (auto === 1 && vid && !vid.failed) {
+        if (vid.ok && vid.map && introLive() && story.introP) {
+          auto = 2; autoT0 = now; vid.on = true; vid.t = -1; vid.tAt = now; story.vid = vid.el;
+          var pr = vid.el.play(); if (pr && pr.catch) pr.catch(vidFail);
+        } else if (now - autoLoad > INTRO_VIDEO.wait) vidFail();
+        else { autoP = -PRE; return; }
+      }
       if (auto === 1) {
         var ok = (storyOn && story.intro && !story.introFailed && story.introKeysReady()) || (glOn && !introLive()) || now - autoLoad > 3000;
         if (!ok) { autoP = -PRE; return; }
         auto = 2; autoT0 = now;
+      }
+      if (auto === 2 && vid && vid.on) {
+        // the video's place -> the one-take's frame (its map) -> the station, so the words follow it
+        var ve = vid.el, M = vid.map, vq = Math.max(0, Math.min(M.f.length - 1, ve.currentTime * M.fps)), vj = Math.floor(vq);
+        var vf = vj + 1 < M.f.length ? M.f[vj] + (M.f[vj + 1] - M.f[vj]) * (vq - vj) : M.f[vj];
+        autoP = story.introP(vf);
+        if (ve.currentTime !== vid.t) { vid.t = ve.currentTime; vid.tAt = now; }
+        var vEnd = ve.ended || vq >= M.f.length - 1.5;
+        if (vEnd) {
+          // its last frame is the logo frame: hand over to it once that has arrived (or after 3 s, as the start)
+          autoP = story.introP(M.f[M.f.length - 1]);
+          if (!vid.endAt) vid.endAt = now;
+          if (story.introKeysReady() || now - vid.endAt > 3000) { vid.on = false; vidDrop(); vid = null; autoEnd(); }
+        } else if (now - vid.tAt > 2500) vidFail(); // stalled: the frames go on from here
+        else if (ve.paused && now - vid.tAt > 400) { var rp = ve.play(); if (rp && rp.catch) rp.catch(vidFail); }
+        var ds0 = window.PRISM_STORY; if (ds0) ds0.introVideo = !vid ? "done" : vid.failed ? "failed" : "playing";
+        return;
       }
       if (auto === 2) {
         var t = (now - autoT0) / 1000, x = clamp01(t / AUTO_T);
