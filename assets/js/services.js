@@ -6,7 +6,7 @@
 // streams out under them (assets/js/services-data.js: a conclusion, findings, a small table, a recommendation), then
 // the documents you receive as cards (each opens the line's pop-up: the storyboard, or assets/video/svc-<line>.mp4).
 // The panel keeps one height and scrolls inside (it follows the stream until the visitor moves it); after a pause the
-// next of the line's three requests plays, or at the small switch in the bubble.
+// next of the line's requests plays (three each, six on the development line), or at the small switch in the bubble.
 // The scene reacts on a canvas over the left, by the play and not by the scroll: a pale scan band over the building
 // (or the lots) while the members work, a faint grid and a few data points on it, a leader from the member at work to
 // the object it is about, corner brackets once the conclusion is out, a thin sweep from top to bottom when the line
@@ -35,15 +35,48 @@
   var fineQ = window.matchMedia ? matchMedia("(hover: hover) and (pointer: fine)") : { matches: false };
   // per line: the object each AI team member's work is about (an id of manifest.services.anchors; "rank1": the
   // first-ranked lot), the storyboard frames the documents' pictures are cut from
+  // (development: ten members, six requests; its cards are the chapters of each request's story video, with a poster
+  // of their own, and a plain placeholder when one is missing)
   var CFG = {
-    dev: { mem: ["rank1", "site", null, "massing", null], shots: [62, 93, 99],
-      // the lots' ranks for each of the three requests (all three are on screen while they are ranked, R2's frames 57-70)
-      rank: [["lot-a", "lot-b", "lot-c"], ["lot-b", "lot-c", "lot-a"], ["lot-c", "lot-a", "lot-b"]] },
+    dev: { mem: ["rank1", "site", null, "massing", null, null, null, null, null, null],
+      // the lots' ranks for each request (all three are on screen while they are ranked, R2's frames 57-70); the
+      // ranks are drawn on the scene only for the requests that rank sites (ranked), as a rank alone, never a score
+      rank: [["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"]],
+      ranked: [0, 5] },
     design: { mem: ["height", "sun", "clash", null, null], shots: [117, 123, 129, 135] },
     build: { mem: ["deviation", "progress", "billing", null, null], shots: [147, 153, 158] },
     ops: { mem: [null, "equipment-b", "equipment-a", "priority"], shots: [178, 183, 188] }
   };
-  var SCORES = [82, 76, 69], LOT = 43; // the lots' scores by rank; half the side of a lot (m)
+  var LOT = 43; // half the side of a lot (m)
+  // development's story videos: each chapter's place in its request's video and its poster
+  // (assets/video/dev-chapters.json; without it the cards and the pop-up's stills still work)
+  var CHAPTERS_URL = "assets/video/dev-chapters.json", CH = null, chWait = null;
+  function loadChapters(cb) {
+    if (CH || !window.fetch) { cb(CH); return; }
+    if (!chWait) chWait = fetch(CHAPTERS_URL, { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (j) {
+        CH = j && Array.isArray(j.stories) ? j : null;
+        // the posters the list names (the cards guessed them by name until it was in)
+        if (CH && arts.dev) arts.dev.cards.forEach(function (c) {
+          var ch = chapterOf(+c.dataset.st, c.dataset.ch), im = c.querySelector(".svw-pic");
+          if (ch && ch.poster && im && im.getAttribute("src") !== ch.poster) { im.hidden = false; im.src = ch.poster; }
+        });
+        return CH;
+      });
+    chWait.then(cb);
+  }
+  function storyOf(n) {
+    var S = null;
+    if (CH) CH.stories.forEach(function (s) { if (s && +s.id === n && Array.isArray(s.chapters)) S = s; });
+    return S;
+  }
+  function chapterOf(n, key) {
+    var S = storyOf(n), c = null;
+    if (S) S.chapters.forEach(function (x) { if (x && x.key === key) c = x; });
+    return c;
+  }
+  function posterOf(n, key) { var c = chapterOf(n, key); return c && c.poster ? c.poster : "assets/video/dev/p-" + n + "-" + key + ".jpg"; }
   // the play's pace (ms): the pause after the request is typed, a member starting after the one before and how long
   // it works, the pause before the answer, a character of the answer (Chinese says more in each), the pauses between
   // its units and its blocks, the documents coming up
@@ -126,9 +159,23 @@
       vis: false, on: false, prepped: false, autoK: 0, autoS: ""
     };
     A.dot.className = "sva-dot"; A.dot.setAttribute("aria-hidden", "true");
-    A.cards.forEach(function (c, i) { c.style.setProperty("--i", i); c.addEventListener("click", function () { openLine(id, c); }); });
-    // "⇄ another request": the next of the three requests (1/3 -> 2/3 -> 3/3 -> 1/3); the one asked for stays up longer
-    if (A.swap) A.swap.addEventListener("click", function () { nextAsk(A, true); });
+    A.cards.forEach(function (c, i) {
+      c.style.setProperty("--i", i);
+      // a card of a request's story (data-st, data-ch): its poster over the storyboard picture, and it opens the pop-up
+      // on that story at its chapter
+      if (c.dataset.st) {
+        var im = document.createElement("img");
+        im.className = "svw-pic"; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.setAttribute("aria-hidden", "true");
+        im.onerror = function () { im.hidden = true; };
+        im.src = posterOf(+c.dataset.st, c.dataset.ch);
+        c.insertBefore(im, c.firstChild);
+        c.addEventListener("click", function () { openStory(+c.dataset.st, c.dataset.ch, c); });
+      } else c.addEventListener("click", function () { openLine(id, c); });
+    });
+    // "⇄ another request": the next request (1/3 -> 2/3 -> 3/3 -> 1/3), or the one picked from the list; the one asked for stays up longer.
+    // With more than three it opens a list of them to pick from instead (makeMenu)
+    if (A.swap && A.asks.length > 3) makeMenu(A);
+    else if (A.swap) A.swap.addEventListener("click", function () { nextAsk(A, true); });
     // the panel scrolls inside. A visitor who moves it back up keeps it (no following until the next request): that is
     // the panel standing higher than the script left it, just after a wheel, a finger, a key or a drag on it (a line
     // re-wrapping can also lower it a little; that is nobody's wish). A touch or a wheel on it also puts off the next
@@ -139,6 +186,64 @@
     ["touchstart", "touchmove", "wheel"].forEach(function (ev) { A.body.addEventListener(ev, function () { A.heldUntil = performance.now() + TOUCH_HOLD_MS; }, { passive: true }); });
     arts[id] = A;
   });
+
+  // ---------- "another request" as a list (a line with more than three requests) ----------
+  // The pill keeps its look (and its count, 2／6) and opens a dark list of the requests under it, like a select: arrows,
+  // Home and End move, Enter or Space picks, Escape or Tab closes; a pick plays that request (and stays up longer)
+  function makeMenu(A) {
+    var ul = document.createElement("ul"), id = "svw-menu-" + A.id;
+    ul.className = "svw-menu"; ul.id = id; ul.hidden = true; ul.setAttribute("role", "listbox");
+    A.asks.forEach(function (s, i) {
+      var li = document.createElement("li");
+      li.id = id + "-" + i; li.tabIndex = -1; li.setAttribute("role", "option"); li.dataset.i = i;
+      li.innerHTML = '<span class="mono" aria-hidden="true">' + (i + 1) + "</span><span></span>";
+      ul.appendChild(li);
+    });
+    var car = document.createElement("i"); car.className = "svw-swap-v"; car.setAttribute("aria-hidden", "true");
+    A.swap.appendChild(car);
+    A.swap.setAttribute("aria-haspopup", "listbox"); A.swap.setAttribute("aria-expanded", "false"); A.swap.setAttribute("aria-controls", id);
+    A.ask.classList.add("has-menu"); A.ask.appendChild(ul);
+    A.menu = ul; A.opts = [].slice.call(ul.children);
+    menuText(A);
+    A.swap.addEventListener("click", function () { if (ul.hidden) openMenu(A); else closeMenu(A, true); });
+    A.swap.addEventListener("keydown", function (e) {
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && ul.hidden) { e.preventDefault(); openMenu(A); }
+    });
+    ul.addEventListener("click", function (e) { var li = e.target.closest("li"); if (li) pickAsk(A, +li.dataset.i); });
+    ul.addEventListener("keydown", function (e) {
+      var k = A.opts.indexOf(document.activeElement), n = A.opts.length;
+      if (e.key === "ArrowDown") k = Math.min(n - 1, k + 1);
+      else if (e.key === "ArrowUp") k = Math.max(0, k - 1);
+      else if (e.key === "Home") k = 0;
+      else if (e.key === "End") k = n - 1;
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (k >= 0) pickAsk(A, k); return; }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(A, true); return; }
+      else if (e.key === "Tab") { closeMenu(A, false); return; }
+      else return;
+      e.preventDefault(); A.opts[k].focus();
+    });
+    ul.addEventListener("focusout", function (e) { if (!e.relatedTarget || (!ul.contains(e.relatedTarget) && e.relatedTarget !== A.swap)) closeMenu(A, false); });
+    document.addEventListener("pointerdown", function (e) { if (!ul.hidden && !ul.contains(e.target) && !A.swap.contains(e.target)) closeMenu(A, false); });
+  }
+  // the list's texts in the page's language, and the request on screen marked
+  function menuText(A) {
+    if (!A.menu) return;
+    A.menu.setAttribute("aria-label", A.swap.querySelector("[data-i18n]") ? A.swap.querySelector("[data-i18n]").textContent : "");
+    A.opts.forEach(function (li, i) {
+      li.lastChild.textContent = A.asks[i] ? A.asks[i].textContent : "";
+      li.setAttribute("aria-selected", i === A.opt ? "true" : "false");
+    });
+  }
+  function openMenu(A) {
+    menuText(A); A.menu.hidden = false; A.swap.setAttribute("aria-expanded", "true");
+    var li = A.opts[A.opt] || A.opts[0]; if (li) li.focus({ preventScroll: true });
+  }
+  function closeMenu(A, refocus) {
+    if (!A.menu || A.menu.hidden) return;
+    A.menu.hidden = true; A.swap.setAttribute("aria-expanded", "false");
+    if (refocus) A.swap.focus({ preventScroll: true });
+  }
+  function pickAsk(A, i) { closeMenu(A, true); nextAsk(A, true, i); }
 
   // the answer to a request, as the page's markup: every unit that streams out on its own carries data-u, the lists
   // and tables that hold units data-c (both stay out of the layout until the stream reaches them)
@@ -169,6 +274,9 @@
       m.note.textContent = k >= 0 && L ? L.notes[k] || "" : "";
       if (k >= 0) A.team[k] = m;
     });
+    // (shown in the order they start: back to the page's order first, then a team listed out of that order is put in order)
+    A.mem.forEach(function (m) { m.li.parentNode.appendChild(m.li); });
+    if (R && R.team.some(function (v, k) { return k && v < R.team[k - 1]; })) A.team.forEach(function (m) { m.li.parentNode.appendChild(m.li); });
     A.team.forEach(function (m, k) { m.t0 = T.team + 200 + k * MEM_GAP; m.t1 = m.t0 + MEM_RUN + (k % 2) * 220; t = Math.max(t, m.t1); });
     A.call.textContent = tx("call").replace("{n}", A.team.length);
     // the answer: each unit's text is taken out and put back a few characters at a time
@@ -188,7 +296,13 @@
       t += g ? +g : nx && nx.parentNode !== u.parentNode ? BLOCK_GAP : UNIT_GAP;
     });
     T.docs = t; T.done = t + DOC_MS;
-    A.cards.forEach(function (c, i) { c.classList.toggle("hl", !!R && R.docs.indexOf(i) >= 0); });
+    // the cards: a request with a story of its own (data-st) shows only its own, in order
+    var vi = 0;
+    A.cards.forEach(function (c, i) {
+      if (c.dataset.st) { var mine = +c.dataset.st === A.opt + 1; c.hidden = !mine; if (mine) c.style.setProperty("--i", vi++); }
+      c.classList.toggle("hl", !!R && R.docs.indexOf(i) >= 0);
+    });
+    menuText(A);
     A.ph = ""; A.outOn = null; A.T = T;
   }
   // everything in the workspace at A.t
@@ -229,9 +343,10 @@
     applyPlay(A);
   }
   function stopPlay(A) { A.T = null; A.swapAt = 0; A.body.classList.remove("sw"); }
-  // the next of the line's requests: what is up fades for a moment, then the new request types
-  function nextAsk(A, picked) {
-    A.opt = (A.opt + 1) % Math.max(1, A.asks.length);
+  // the next of the line's requests (or the one picked from the list, to): what is up fades for a moment, then the new
+  // request types
+  function nextAsk(A, picked, to) {
+    A.opt = typeof to === "number" ? to : (A.opt + 1) % Math.max(1, A.asks.length);
     if (A.swapN) A.swapN.textContent = (A.opt + 1) + "／" + A.asks.length;
     A.holdDur = picked ? HOLD_PICKED_MS : HOLD_MS; A.hold = 0; rankKey = "";
     if (reduce || !A.T) { if (A.T) startPlay(A); return; }
@@ -250,6 +365,8 @@
       if (!done) { A.body.scrollTop = 0; A.user = false; }
       A.setTop = A.body.scrollTop;
     });
+    Object.keys(arts).forEach(function (id) { menuText(arts[id]); });
+    if (svx && !svx.hidden && xStory) storyText();
     rankKey = ""; ovKey = "";
   };
 
@@ -260,6 +377,7 @@
   try { document.body.matches(":focus-visible"); } catch (e) { fvOK = false; }
   function heldNow(A, now) {
     if (now < A.heldUntil) return true;
+    if (A.menu && !A.menu.hidden) return true; // the list of requests is open
     if (fvOK && A.el.querySelector(":focus-visible")) return true;
     if (!ptrOn || !fineQ.matches) return false;
     var r = A.svw.getBoundingClientRect();
@@ -316,7 +434,10 @@
     var sv = svcM();
     if (A.prepped || !sv || typeof sv.pattern !== "string") return;
     A.prepped = true;
+    if (A.id === "dev") loadChapters(function () {}); // (the cards' posters, the pop-up's chapters)
     A.cards.forEach(function (c, i) {
+      // (a story's card shows its poster, or a plain placeholder without one: never a picture of something else)
+      if (c.dataset.st) return;
       var fi = CFG[A.id].shots[i], cv = c.querySelector("canvas");
       if (sv.sourceFrameMap && sv.sourceFrameMap[fi] !== undefined) fi = sv.sourceFrameMap[fi];
       if (typeof fi !== "number" || !cv) return;
@@ -337,7 +458,11 @@
         var g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
         g.drawImage(img, sx, sy, w, h, 0, 0, 400, 300);
       };
-      img.src = framePath(sv.pattern, fi);
+      // the frame's WebP copy (the live site ships no JPEGs for the native set: scripts/build-deploy.cjs); its JPEG if
+      // that fails
+      var jpg = framePath(sv.pattern, fi), webp = jpg.replace(/\.jpe?g$/i, ".webp");
+      img.onerror = function () { img.onerror = null; if (webp !== jpg) img.src = jpg; };
+      img.src = webp;
     });
   }
   function stateAtFrame(id, fi) {
@@ -598,14 +723,15 @@
   if (tagBox) for (var ri = 0; ri < 3; ri++) { var tg = document.createElement("p"); tg.className = "svs-tag"; tagBox.appendChild(tg); rankTags.push(tg); }
   function rankTick(S, W, H, b, colX, topY, show) {
     rankMarks = [];
-    // up once the site search has finished (the play), while the camera still shows the lots (the scroll)
-    var A = arts.dev, on = show && A && A.T && A.team[0] && A.t >= A.team[0].t1 && S.cur <= 3 && !(S.cur === 3 && S.u >= 0.36);
-    var order = A ? CFG.dev.rank[A.opt] : [], key = (A ? A.opt : 0) + tx("rank");
+    // up once the site search has finished (the play), while the camera still shows the lots (the scroll), for a request
+    // that ranks sites; the rank only (the demo's scores were the screen at the time of recording, so none are shown)
+    var A = arts.dev, on = show && A && A.T && A.team[0] && A.t >= A.team[0].t1 && S.cur <= 3 && !(S.cur === 3 && S.u >= 0.36) && CFG.dev.ranked.indexOf(A.opt) >= 0;
+    var order = A ? CFG.dev.rank[A.opt] || CFG.dev.rank[0] : [], key = (A ? A.opt : 0) + tx("rankr");
     if (key !== rankKey) {
       rankKey = key;
       order.forEach(function (lid, r) {
         var t = rankTags[r]; if (!t) return;
-        t.innerHTML = "<b>0" + (r + 1) + "</b>" + tx("rank").replace("{r}", r + 1).replace("{s}", SCORES[r]);
+        t.innerHTML = "<b>0" + (r + 1) + "</b>" + tx("rankr").replace("{r}", r + 1);
         t.classList.toggle("top", r === 0);
       });
     }
@@ -835,6 +961,7 @@
         A.on = act; A.el.classList.toggle("on", act); A.el.setAttribute("aria-hidden", act ? "false" : "true");
         [].forEach.call(A.el.querySelectorAll("button"), function (bt) { bt.tabIndex = act ? 0 : -1; });
         A.body.tabIndex = act ? 0 : -1; // the panel scrolls, so the keyboard can reach it
+        if (!act) closeMenu(A, false);
       }
       if (cur === id) { active = A; AS = S; }
       if (!vis) return;
@@ -866,6 +993,7 @@
   var cv = svx.querySelector(".svx-cv"), cx = cv.getContext("2d"), vid = svx.querySelector(".svx-v"), still = svx.querySelector(".svx-img");
   var replay = svx.querySelector(".svx-re"), cta = svx.querySelector(".svx-cta");
   var xLine = null, xFrom = null, xSteps = [], mode = "", fetched = null, fetching = null, raf = 0;
+  var xMedia = svx.querySelector(".svx-media");
 
   // the manifest, when the player has not loaded it (no story on this page load)
   function manifest(cb) {
@@ -988,7 +1116,93 @@
   }
   vid.addEventListener("timeupdate", function () {
     if (mode === "video" && vid.duration > 0) markStep(Math.min(4, Math.floor(vid.currentTime / vid.duration * 5)));
+    else if (mode === "story") storyTick();
   });
+  vid.addEventListener("seeked", function () { if (mode === "story") storyTick(); });
+
+  // ---------- development's stories: a card opens its request's story video at its own chapter ----------
+  // The video carries its own captions and ending, so nothing is drawn over it. Under it: the request's point of view
+  // as the heading, the request, and what the chapter on screen shows (it follows the video; the clicked card's
+  // chapter first). The timings are in assets/video/dev-chapters.json. Without the list or the video, the chapter's
+  // poster stands still (and without the poster, nothing: a plain box)
+  var xStory = null, xHead = null, xAsk = null, xChx = null, xFade = 0;
+  function openStory(n, key, from) {
+    var A = arts.dev; if (!svx || !A) return;
+    var cards = A.cards.filter(function (c) { return +c.dataset.st === n; });
+    xStory = { n: n, key: key, cards: cards, keys: cards.map(function (c) { return c.dataset.ch; }), S: null, k: -1, shown: "" };
+    openLine("dev", from, true);
+  }
+  // the pop-up's development panel: found once, filled for the story
+  function devPanel(hit) {
+    xHead = hit.querySelector(".svx-hp"); xAsk = hit.querySelector(".svx-ask"); xChx = hit.querySelector(".svx-chx");
+    if (xStory) xStory.shown = "";
+    storyText();
+  }
+  // the story's texts in the page's language: its point of view, its request, the chapter's explanation
+  function storyText() {
+    var X = xStory, A = arts.dev;
+    if (!X) return;
+    var pov = svx.querySelectorAll(".svx-povs > span")[X.n - 1];
+    if (xHead) xHead.textContent = pov ? pov.textContent : "";
+    if (xAsk && A && A.asks[X.n - 1]) xAsk.textContent = A.asks[X.n - 1].textContent;
+    X.shown = ""; storyIntro(X.key, true);
+  }
+  // what a chapter shows: its card's title and its one line; a chapter without a card (or a line) keeps the one before
+  function storyIntro(key, now) {
+    var X = xStory; if (!X || !xChx) return;
+    var c = X.cards[X.keys.indexOf(key)], line = svx.querySelector('.svx-ints > span[data-k="' + key + '"]');
+    if (!c || !line) { if (X.shown) return; c = X.cards[0]; line = c && svx.querySelector('.svx-ints > span[data-k="' + c.dataset.ch + '"]'); if (!c || !line) return; key = c.dataset.ch; }
+    if (X.shown === key) return;
+    X.shown = key;
+    var title = c.querySelector("b").textContent, text = line.textContent;
+    var put = function () { xChx.firstChild.textContent = title; xChx.lastChild.textContent = text; xChx.classList.remove("out"); };
+    clearTimeout(xFade);
+    // a quiet cross-fade between chapters
+    if (now || reduce) put(); else { xChx.classList.add("out"); xFade = setTimeout(put, 220); }
+  }
+  function startStory() {
+    stopMedia();
+    var X = xStory;
+    storyStill(Math.max(0, X.keys.indexOf(X.key)));
+    loadChapters(function () {
+      if (xStory !== X || svx.hidden) return;
+      if (CH && CH.w > 0 && CH.h > 0) xMedia.style.aspectRatio = CH.w + " / " + CH.h;
+      var S = storyOf(X.n); X.S = S;
+      if (!S || typeof S.src !== "string") return; // no list: the posters
+      vid.onerror = function () { if (xStory === X && mode === "story") storyStill(Math.max(0, X.k)); };
+      vid.onloadedmetadata = function () {
+        var c = xStory === X ? chapterOf(X.n, X.key) : null;
+        if (c && c.t0 > 0) try { vid.currentTime = c.t0; } catch (e) {}
+      };
+      vid.oncanplay = function () {
+        if (xStory !== X || mode === "story") return;
+        mode = "story"; vid.hidden = false; cv.hidden = true; still.hidden = true; replay.hidden = false;
+        storyTick();
+      };
+      vid.src = S.src; vid.muted = true; vid.playsInline = true; vid.load();
+      var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
+    });
+  }
+  // a chapter's poster, standing still (while the video comes, or without it)
+  function storyStill(k) {
+    var X = xStory, key = X.keys[k] || X.key;
+    mode = "still"; F = null; cv.hidden = true; vid.hidden = true; replay.hidden = true;
+    X.key = key; X.k = k;
+    still.onerror = function () { still.onerror = null; if (xStory === X) still.hidden = true; };
+    still.src = posterOf(X.n, key); still.hidden = false;
+    storyIntro(key, true);
+  }
+  // the chapter on screen: the last one with a card begun (by its start, t0), so a chapter without a card (and the
+  // ending) keeps the one before it
+  function storyTick() {
+    var X = xStory, S = X && X.S;
+    if (!S || mode !== "story") return;
+    var t = vid.currentTime, key = null, t0 = -1;
+    S.chapters.forEach(function (c) { if (c && X.keys.indexOf(c.key) >= 0 && typeof c.t0 === "number" && t >= c.t0 - 0.05 && c.t0 >= t0) { t0 = c.t0; key = c.key; } });
+    if (!key) return;
+    X.k = X.keys.indexOf(key); X.key = key;
+    storyIntro(key, false);
+  }
   function startLine(line, noVideo) {
     stopMedia();
     manifest(function (m) {
@@ -1002,7 +1216,7 @@
   }
   function stopMedia() {
     cancelAnimationFrame(raf); F = null; mode = ""; drawn = -1;
-    vid.onerror = vid.oncanplay = null;
+    vid.onerror = vid.oncanplay = vid.onloadedmetadata = still.onerror = null;
     if (vid.getAttribute("src")) { vid.pause(); vid.removeAttribute("src"); vid.load(); }
     vid.hidden = true;
   }
@@ -1012,21 +1226,26 @@
     markStep(k);
   }
 
-  function openLine(line, from) {
+  // a line's pop-up (story: development's story set up by openStory, else the line's film)
+  function openLine(line, from, story) {
     var hit = null;
+    if (!story) xStory = null;
     xPanels.forEach(function (pn) { var on = pn.dataset.line === line; pn.hidden = !on; if (on) hit = pn; });
     if (!hit) return;
     var h = hit.querySelector(".svx-h"); h.id = "svxh-" + line; xBox.setAttribute("aria-labelledby", h.id);
-    xSteps = [].slice.call(hit.querySelectorAll(".svx-steps button"));
+    if (line === "dev") devPanel(hit);
+    xBox.classList.toggle("dv", line === "dev");
+    xMedia.style.aspectRatio = "";
+    xSteps = [].slice.call(hit.querySelectorAll(".svx-steps:not([hidden]) button"));
     xLine = line; xFrom = from || document.activeElement;
     svx.hidden = false; document.documentElement.classList.add("svx-open");
     void svx.offsetWidth; svx.classList.add("on");
     xBox.scrollTop = 0; xBox.focus({ preventScroll: true });
-    startLine(line);
+    if (xStory) startStory(); else startLine(line);
   }
   function closeLine(keepFocus) {
     if (svx.hidden) return;
-    stopMedia(); xLine = null;
+    stopMedia(); xLine = null; xStory = null;
     svx.classList.remove("on"); document.documentElement.classList.remove("svx-open");
     setTimeout(function () { if (!svx.classList.contains("on")) svx.hidden = true; }, reduce ? 0 : 320);
     if (!keepFocus && xFrom && xFrom.focus) xFrom.focus({ preventScroll: true });
@@ -1037,14 +1256,14 @@
     var type = form.querySelector('select[name="type"]');
     if (type && type.querySelector('option[value="other"]')) type.value = "other";
     var msg = form.querySelector('textarea[name="message"]'), pn = svx.querySelector('.svx-p[data-line="' + line + '"]');
-    if (msg && !msg.value && pn) msg.value = (isEn() ? "I'd like to talk about: " : "想聊聊：") + pn.querySelector(".svx-tag span").textContent + " " + pn.querySelector(".svx-h").textContent;
+    if (msg && !msg.value && pn) msg.value = (isEn() ? "I'd like to talk about: " : "想聊聊：") + pn.querySelector(".svx-tag span").textContent + " " + (pn.querySelector(".svx-n") || pn.querySelector(".svx-h")).textContent;
   }
 
   svx.addEventListener("click", function (e) {
     var b = e.target.closest(".svx-steps button");
     if (b) { goStep(+b.dataset.k); return; }
     if (e.target.closest(".svx-re")) {
-      if (mode === "video") { vid.currentTime = 0; var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); markStep(0); }
+      if (mode === "video" || mode === "story") { vid.currentTime = 0; var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); markStep(0); }
       else if (F) { F.pos = F.start; F.hold = 0; pumpFrames(); }
       return;
     }
@@ -1062,5 +1281,5 @@
     if (e.shiftKey && (document.activeElement === first || document.activeElement === xBox)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  document.addEventListener("visibilitychange", function () { if (mode === "video") { if (document.hidden) vid.pause(); else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } } });
+  document.addEventListener("visibilitychange", function () { if (mode === "video" || mode === "story") { if (document.hidden) vid.pause(); else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } } });
 })();

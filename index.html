@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=47">
 <link rel="stylesheet" href="assets/css/story.css?v=16">
-<link rel="stylesheet" href="assets/css/services.css?v=8">
+<link rel="stylesheet" href="assets/css/services.css?v=10">
 <link rel="stylesheet" href="assets/css/more.css?v=8">
 <link rel="stylesheet" href="assets/css/overview.css?v=8">
 <link rel="stylesheet" href="assets/css/earth.css?v=10">
@@ -69,7 +69,7 @@
       <canvas class="svc-fx" aria-hidden="true"></canvas>
       <div class="svs-tags" aria-hidden="true"></div>
       <!-- words the workspace puts together itself ({n} a number of members, {r} a rank, {s} a score) -->
-      <div class="svc-tx" hidden><span data-k="idle" data-i18n="svc.st.idle">待命</span><span data-k="run" data-i18n="svc.st.run">分析中</span><span data-k="done" data-i18n="svc.st.done">完成</span><span data-k="rank" data-i18n="svc.rank">第 {r} 名 · 評分 {s}</span><span data-k="open" data-i18n="svc.more">看這條服務線</span><span data-k="write" data-i18n="svc.st.write">整理回覆</span><span data-k="call" data-i18n="svc.call">啟動了 {n} 個 AI 成員</span><span data-k="pts" data-i18n="svc.a.pts">重點發現</span><span data-k="rec" data-i18n="svc.a.rec">建議</span><span data-k="reply" data-i18n="svc.a.reply">AI 的回覆</span></div>
+      <div class="svc-tx" hidden><span data-k="idle" data-i18n="svc.st.idle">待命</span><span data-k="run" data-i18n="svc.st.run">分析中</span><span data-k="done" data-i18n="svc.st.done">完成</span><span data-k="rank" data-i18n="svc.rank">第 {r} 名 · 評分 {s}</span><span data-k="open" data-i18n="svc.more">看這條服務線</span><span data-k="write" data-i18n="svc.st.write">整理回覆</span><span data-k="call" data-i18n="svc.call">啟動了 {n} 個 AI 成員</span><span data-k="pts" data-i18n="svc.a.pts">重點發現</span><span data-k="rec" data-i18n="svc.a.rec">建議</span><span data-k="reply" data-i18n="svc.a.reply">AI 的回覆</span><span data-k="rankr" data-i18n="svc.rank.r">第 {r} 名</span></div>
 
       <!-- each line's workspace plays by itself once the line is on screen: the request is typed into the dark bubble, the AI
            team members it takes start one by one (spinning, then ticked), the answer streams into the panel under them
@@ -78,21 +78,42 @@
            moves the camera. -->
     <article class="svl" data-line="dev" aria-hidden="true">
       <div class="svw">
+        <!-- six requests (more than three: "another request" opens a list of them); each request has its own team, answer
+             and cards, one card per chapter of its story video (assets/video/dev/dev-<n>.mp4, timings in
+             assets/video/dev-chapters.json) -->
         <div class="svw-hd"><p class="svw-k mono"><span data-i18n="svc.dev.n">開發</span><span>· SERVICES</span></p></div>
         <h3 class="svw-q" data-i18n="svc.dev.q">這塊地買不買？蓋什麼最賺？</h3>
         <p class="svw-for"><small class="mono" data-i18n="svc.for">對象</small><span data-i18n="svc.dev.for">建商開發部</span></p>
-        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／3</small></button></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
-          <span class="svw-asks" hidden><span data-i18n="svc.dev.ask1">幫我在市中心找 500 坪以上、可以蓋住宅的地</span><span data-i18n="svc.dev.ask2">幫我在市中心找 500 坪以上、可以蓋辦公的地</span><span data-i18n="svc.dev.ask3">幫我在市中心找 500 坪以上、可以蓋商場的地</span></span></div>
+        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／6</small></button></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
+          <span class="svw-asks" hidden><span data-i18n="svc.dev.ask1">全台北最值得開發的地，前三名在哪？</span><span data-i18n="svc.dev.ask2">這塊地法規上能蓋多少？周邊環境怎麼樣？</span><span data-i18n="svc.dev.ask3">這塊地蓋幾樓最划算？外牆怎麼做，才能多賣又省電？</span><span data-i18n="svc.dev.ask4">這案蓋完，到底能賺多少？最多能出價多少？</span><span data-i18n="svc.dev.ask5">結論先講：這塊地買不買？做份報告給老闆看</span><span data-i18n="svc.dev.ask6">還沒在賣的地，哪些最有機會都更、適合蓋給長輩住？</span></span></div>
         <div class="svw-ai">
           <p class="svw-ai-k mono"><b>AEC PRISM</b><span class="svw-call"></span><span class="svw-st"></span></p>
           <div class="svw-body" tabindex="-1">
-          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m1">找地篩選</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m2">法規與容積試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m3">周邊機能評分</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m4">量體試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m5">財務試算</b><small></small></span><em></em></li></ul>
+          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m1">找地篩選</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m2">法規與容積試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m3">周邊環境評分</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m4">量體試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m5">財務試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m6">立面比較</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m7">日照與風場</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m8">市場行情</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m9">風水評估</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.dev.m10">報告產出</b><small></small></span><em></em></li></ul>
           <div class="svw-ans"></div>
           <div class="svw-out"><p class="svw-out-k mono" data-i18n="svc.c3">你拿到</p><div class="svw-cards">
-            <button class="svw-card" type="button" tabindex="-1" data-k="0"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.r1">潛力地報告</b><small data-i18n="svc.dev.r1s">前三名與評分依據</small></button>
-            <button class="svw-card" type="button" tabindex="-1" data-k="1"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.r2">量體試算</b><small data-i18n="svc.dev.r2s">建蔽率 18% · 容積率 400%</small></button>
-            <button class="svw-card" type="button" tabindex="-1" data-k="2"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.r3">3D 方案網頁</b><small data-i18n="svc.dev.r3s">可互動、可分享</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="1" data-ch="search"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.search">全市潛力尋地</b><small data-i18n="svc.dev.c.search.s">全市 53 標，條件內 29 筆</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="1" data-ch="shortlist"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.shortlist">候選地並排比較</b><small data-i18n="svc.dev.c.shortlist.s">基地面積、可建樓地板、土地成本並排</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="2" data-ch="summary"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.summary">基地概要</b><small data-i18n="svc.dev.c.summary.s">437 m²（132.2 坪），第三種住宅區</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="2" data-ch="amenities"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.amenities">周邊生活圈</b><small data-i18n="svc.dev.c.amenities.s">捷運、公園、醫療、學校的步行範圍</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="2" data-ch="heights"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.heights">周邊建物高度</b><small data-i18n="svc.dev.c.heights.s">250 m 內每一棟建物的樓高</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="2" data-ch="section"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.section">基地剖面</b><small data-i18n="svc.dev.c.section.s">法規包絡對照周邊建物</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="2" data-ch="fengshui"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.fengshui">風水評估</b><small data-i18n="svc.dev.c.fengshui.s">明堂、靠山和路沖</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="3" data-ch="massing"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.massing">量體方案比較</b><small data-i18n="svc.dev.c.massing.s">第一名 7F・23.4 m，容積達成率 99.6%</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="3" data-ch="facade"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.facade">立面方案比較</b><small data-i18n="svc.dev.c.facade.s">9 款立面，可登記陽臺約 31.9 坪</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="3" data-ch="sun"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.sun">日照分析</b><small data-i18n="svc.dev.c.sun.s">春秋分立面平均直射 4.9 小時</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="3" data-ch="wind"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.wind">風場分析</b><small data-i18n="svc.dev.c.wind.s">十年逐時風資料，看行人高度的風</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="market"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.market">市場行情</b><small data-i18n="svc.dev.c.market.s">內湖預售中位 111.4 萬/坪</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="profit"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.profit">獲利結構</b><small data-i18n="svc.dev.c.profit.s">總銷 5.46 億，稅前淨利 3.55 億</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="scenarios"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.scenarios">情境與敏感度</b><small data-i18n="svc.dev.c.scenarios.s">投資報酬率：保守 172.2%、基準 185.6%、樂觀 199.3%</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="bid"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.bid">土地出價上限</b><small data-i18n="svc.dev.c.bid.s">出價上限每坪 212 萬</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="decision"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.decision">一頁決策結論</b><small data-i18n="svc.dev.c.decision.s">稅前淨利 3.55 億，毛利率 75.8%</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="report"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.report">3D 規劃策略報告</b><small data-i18n="svc.dev.c.report.s">含財務試算，可互動、可分享</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="reports3"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.reports3">三種報告一鍵產出</b><small data-i18n="svc.dev.c.reports3.s">基礎、標準、進階三種版本</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="6" data-ch="offmarket"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.offmarket">未上市潛力地</b><small data-i18n="svc.dev.c.offmarket.s">全市海砂屋列管 147 筆</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="6" data-ch="senior"><canvas aria-hidden="true"></canvas><b data-i18n="svc.dev.c.senior">樂齡住宅選地</b><small data-i18n="svc.dev.c.senior.s">步行到捷運約 291 m，長者約 5.8 分鐘</small></button>
           </div></div>
+          <p class="svw-note" data-i18n="svc.dev.note">示範案例為錄影當時的畫面，數字為平台估算，未經查證。</p>
           </div>
         </div>
       </div>
@@ -183,15 +204,15 @@
       <div class="svx-body">
         <article class="svx-p" data-line="dev" hidden>
           <p class="svx-tag mono"><span>01</span><span data-i18n="svc.dev.for">建商開發部</span></p>
-          <h3 class="svx-h" data-i18n="svc.dev.n">開發</h3>
-          <p class="svx-q" data-i18n="svc.dev.q">這塊地買不買？蓋什麼最賺？</p>
-          <ol class="svx-steps">
-            <li><button type="button" data-k="0"><span class="mono">1</span><span data-i18n="svc.dev.s1">開發部提出找地條件：區域、規模、產品類型。</span></button></li>
-            <li><button type="button" data-k="1"><span class="mono">2</span><span data-i18n="svc.dev.s2">AI 成員找出符合條件的潛力地，附上評分依據。</span></button></li>
-            <li><button type="button" data-k="2"><span class="mono">3</span><span data-i18n="svc.dev.s3">開發部挑出想深入看的地。</span></button></li>
-            <li><button type="button" data-k="3"><span class="mono">4</span><span data-i18n="svc.dev.s4">AI 成員跑法規、容積、量體方案和財務試算。</span></button></li>
-            <li><button type="button" data-k="4"><span class="mono">5</span><span data-i18n="svc.dev.s5">開發部拿到潛力地報告和可互動的 3D 方案網頁，決定要不要出價。</span></button></li>
-          </ol>
+          <!-- a card opens its request's story: the request's POV as the heading, the request, then what the chapter on
+               screen shows (it follows the video; services.js) -->
+          <h3 class="svx-h svx-hp"></h3>
+          <span class="svx-n" data-i18n="svc.dev.n" hidden>開發</span>
+          <p class="svx-q svx-ask"></p>
+          <p class="svx-chx" aria-live="polite"><b></b><span></span></p>
+          <p class="svx-note" data-i18n="svc.dev.note">示範案例為錄影當時的畫面，數字為平台估算，未經查證。</p>
+          <span class="svx-povs" hidden><span data-i18n="svc.dev.pov1">週一早上，老闆說今年要在台北拿一塊地，下午就要看名單。</span><span data-i18n="svc.dev.pov2">名單上有一塊法拍地，週三要去現勘，先在桌上把它看懂。</span><span data-i18n="svc.dev.pov3">建築師還沒找，先自己排幾個方案：蓋幾樓、外牆怎麼做最划算。</span><span data-i18n="svc.dev.pov4">財務長只問兩件事：這案賺多少？這塊地最多出到多少？</span><span data-i18n="svc.dev.pov5">明天早上九點董事會，今晚要交一頁結論和一份報告。</span><span data-i18n="svc.dev.pov6">法拍地大家都在搶，換條路：找還沒上市、適合都更或蓋給長輩住的地。</span></span>
+          <span class="svx-ints" hidden><span data-k="search" data-i18n="svc.dev.c.search.d">從全台北公開標售的土地裡，依條件篩選、評分，排出最值得開發的前幾名。</span><span data-k="shortlist" data-i18n="svc.dev.c.shortlist.d">把看中的地釘選起來，基地面積、可建樓地板、土地成本並排比較。</span><span data-k="summary" data-i18n="svc.dev.c.summary.d">基地面積、使用分區、建蔽容積、臨路和可建樓地板，一頁整理好，加上 3D 高度比斜面檢核。</span><span data-k="amenities" data-i18n="svc.dev.c.amenities.d">以基地為中心，標出捷運、公園、醫療和學校，看步行範圍內有什麼。</span><span data-k="heights" data-i18n="svc.dev.c.heights.d">盤點 250 m 內每一棟建物的樓高和街區密度，看基地周圍的天際線。</span><span data-k="section" data-i18n="svc.dev.c.section.d">沿臨路方向切剖面，對照法規包絡和周邊建物，看可以蓋多高。</span><span data-k="fengshui" data-i18n="svc.dev.c.fengshui.d">從 3D 量體看明堂、靠山和路沖，客戶問起時有個參考。</span><span data-k="massing" data-i18n="svc.dev.c.massing.d">排出多種量體方案，比較容積達成率、樓層、總樓地板和獲利，推薦第一名並說明原因。</span><span data-k="facade" data-i18n="svc.dev.c.facade.d">同一個量體評估 9 款立面，比較可登記陽臺、外殼節能和市場語彙。</span><span data-k="sun" data-i18n="svc.dev.c.sun.d">模擬春秋分和冬至的日照，算出每個立面和屋頂的直射時數。</span><span data-k="wind" data-i18n="svc.dev.c.wind.d">用中央氣象署十年逐時風資料，模擬行人高度的風怎麼繞過建物。</span><span data-k="market" data-i18n="svc.dev.c.market.d">整理周邊預售、新成屋和中古屋的成交，給出總銷試算用的單價。</span><span data-k="profit" data-i18n="svc.dev.c.profit.d">拆解總銷、成本和稅前淨利，看這案能賺多少、錢花在哪裡。</span><span data-k="scenarios" data-i18n="svc.dev.c.scenarios.d">保守、基準、樂觀三種情境，加上房價、營建、地價的壓力測試。</span><span data-k="bid" data-i18n="svc.dev.c.bid.d">用殘餘法反推出價上限，對照拍賣底價和取得成本，算出安全邊際。</span><span data-k="decision" data-i18n="svc.dev.c.decision.d">一頁看完決策：投資報酬率、稅前淨利、出價上限和量體，加上值得做的理由、主要風險和下一步。</span><span data-k="report" data-i18n="svc.dev.c.report.d">找地、量體、財務整理成一份可互動的 3D 報告，可以直接拿去開會。</span><span data-k="reports3" data-i18n="svc.dev.c.reports3.d">選好基地，一鍵產出三種報告：基礎版看懂這塊地，標準版算清能蓋多少、賺不賺，進階版看見蓋起來的樣子。</span><span data-k="offmarket" data-i18n="svc.dev.c.offmarket.d">不只看法拍。從海砂屋列管這類還沒上市的地，找出有機會都更或重建的基地。</span><span data-k="senior" data-i18n="svc.dev.c.senior.d">依捷運步行距離、醫療和生活機能，篩出適合蓋樂齡住宅的地。</span></span>
         </article>
         <!-- 建議稿待核 -->
         <article class="svx-p" data-line="design" hidden>
@@ -406,14 +427,14 @@
 <script src="assets/js/i18n2.js?v=14"></script>
 <script src="assets/js/i18n-story.js?v=5"></script>
 <script src="assets/js/i18n-more.js?v=5"></script>
-<script src="assets/js/i18n-services.js?v=14"></script>
+<script src="assets/js/i18n-services.js?v=15"></script>
 <script src="assets/js/intro.js?v=3"></script>
 <script src="assets/vendor/three.min.js"></script>
 <script src="assets/js/model.js?v=19"></script>
 <script src="assets/js/film3d.js?v=16"></script>
-<script src="assets/js/main.js?v=47"></script>
-<script src="assets/js/services-data.js?v=5"></script>
-<script src="assets/js/services.js?v=9"></script>
+<script src="assets/js/main.js?v=50"></script>
+<script src="assets/js/services-data.js?v=6"></script>
+<script src="assets/js/services.js?v=11"></script>
 <script src="assets/js/metrics.js?v=4"></script>
 <script src="assets/js/overview-data.js?v=3"></script>
 <script src="assets/js/overview.js?v=9"></script>

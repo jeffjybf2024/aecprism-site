@@ -263,6 +263,12 @@
         if (climbTop > dayKeys[3] && climbTop < dn) dayKeys[4] = dayKeys[5] = climbTop; else climbTop = 0;
         if (svOk) seq[sn - 1] = dayL[0];
       }
+      // Route B: a stretch of the services made hyper-real (manifest.hyper = { from, to, pattern }), shown in place of
+      // the renders (the first service frame is the opening's last and the last the day's first and the way up's: they
+      // change for those too); ?plus=0 keeps the renders
+      var HY = m.hyper;
+      if (svOk && HY && typeof HY.pattern === "string" && !(typeof location !== "undefined" && /[?&]plus=0\b/.test(location.search)))
+        for (var hy = Math.max(0, HY.from | 0); hy <= Math.min(sn - 1, HY.to | 0); hy++) seq[hy].src = path(HY.pattern, hy);
       // the way from the last service frame into VISION (stations 9-10), filled in: manifest.day.lead = { count,
       // pattern: "…l%04d.jpg", at: [each frame's place among the day's frames], hours, camera: { frames } }. The
       // services overview stands in front of this stretch, so the page spends a long scroll on it and the day's own
@@ -284,7 +290,11 @@
           UR.last === climbTop && UA.camera && UR.camera && Array.isArray(UA.camera.frames) && Array.isArray(UR.camera.frames) &&
           UA.camera.frames.length === UA.count && UR.camera.frames.length === UR.count && !/[?&]up=0\b/.test(location.search)) {
         TOPI = UA.count - 1; UEND = TOPI + UR.count - 1;
-        upL = []; for (var ui = 0; ui <= UEND; ui++) upL.push(ui === 0 ? seq[sn - 1] : ui === UEND ? dayL[climbTop] : { src: path(ui <= TOPI ? UA.pattern : UR.pattern, ui <= TOPI ? ui : ui - TOPI), st: 0, img: null, isUp: true });
+        // Route B: the way up made hyper-real too (manifest.up.hyper = { approach, rise }: patterns like the renders'),
+        // shown in place of the renders unless ?plus=0
+        var UH = UP.hyper, uhOk = !!(UH && typeof UH.approach === "string" && typeof UH.rise === "string" && !/[?&]plus=0\b/.test(location.search));
+        var UPA = uhOk ? UH.approach : UA.pattern, UPR = uhOk ? UH.rise : UR.pattern;
+        upL = []; for (var ui = 0; ui <= UEND; ui++) upL.push(ui === 0 ? seq[sn - 1] : ui === UEND ? dayL[climbTop] : { src: path(ui <= TOPI ? UPA : UPR, ui <= TOPI ? ui : ui - TOPI), st: 0, img: null, isUp: true });
         upL.dense = true;
         var uCamAll = { up: UA.camera.up, shift: UA.camera.shift, frames: UA.camera.frames.concat(UR.camera.frames.slice(1)) };
         upCam = camProj(uCamAll, UEND + 1, IW, IH);
@@ -334,8 +344,10 @@
       var shown = null; // the frame on screen: { L, k, cams, ox, oy, w, h } (canvas pixels)
       var view = { kx: 1, ky: 1, x: 0, y: 0 }; // canvas pixels -> viewport CSS pixels
       // the lighter versions per folder (frameVar): big "m" (m/*.webp), "w" (*.webp) or "j" (the JPEGs); t: previews.
-      // Each folder is tried with one request first (bp, tp: 1 trying, 2 there): a missing version costs one 404, not one
-      // a frame; until the first answer the folder's other frames load as JPEGs and its other previews wait.
+      // Each folder's first request marks the try (bp, tp: 1 trying, 2 there). The big frames load as the lighter version
+      // from the first one on, also while that try is out: the live site ships no JPEGs for the big frame sets (hyper,
+      // hyper/up, native; scripts/build-deploy.cjs), so a JPEG asked for meanwhile would be a 404. A folder whose lighter
+      // version fails goes back to its JPEGs. Its other previews wait for the first answer.
       var tbusy = 0, wbusy = 0, tScanAt = 0, dirs = {};
       function dirOf(f) {
         var d = f.src.slice(0, f.src.lastIndexOf("/") + 1);
@@ -371,7 +383,7 @@
         return nearest(l, at, 0);
       }
       function load(l, i) {
-        var f = l[i], img = new Image(), D = dirOf(f), viaVar = D.big !== "j" && D.bp !== 1, t0 = performance.now(); f.st = 1; busy++; left--; f.ld = img;
+        var f = l[i], img = new Image(), D = dirOf(f), viaVar = D.big !== "j", t0 = performance.now(); f.st = 1; busy++; left--; f.ld = img;
         if (viaVar && !D.bp) { D.bp = 1; f.probe = D; }
         img.decoding = "async";
         if (l === flow.L && Math.abs(i - flow.at) < 3) img.fetchPriority = "high"; // the frame on screen

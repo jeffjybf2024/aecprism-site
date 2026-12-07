@@ -1,4 +1,4 @@
-// The services' AI workspace (assets/js/services.js): what the AI answers to each of a line's three requests.
+// The services' AI workspace (assets/js/services.js): what the AI answers to each of a line's requests.
 // The requests themselves, the members' names and the documents are in index.html (data-i18n); this file holds the
 // answers, in both languages, because they are put together and streamed out by the script.
 // Per line, per request (in the order of the requests in index.html):
@@ -9,96 +9,196 @@
 //     notes  what each of those members did, in a few words (same order as team)
 //     sum    the conclusion, one sentence (<b> marks the figures it rests on)
 //     pts    three to five findings, each with its number
-//     tk, th, tr   a small table or ranking: its caption, its column heads, its rows
+//     tk, th, tr   a small table or ranking: its caption, its column heads (two to four), its rows
 //     rec    the recommendation (the team decides; this is what we would do first)
-// All figures are one consistent made-up project: they agree with the documents' captions and the pop-up's steps in
-// index.html (33 of 2,184 parcels, floor area ratio 400%, 18 rules, 23 clashes, 18 mm in 6 places, level 7 four days
-// behind, 62% this period, 312 units of equipment, chiller CH-2 in week 3, 12 upgrades), and the three lots' scores
-// with the ranks drawn on the scene (services.js CFG.dev.rank, SCORES). No real company, project or client is named.
+// Development: the figures come from the platform's recorded demo case (marketing's copy for the website, 2026-12-04:
+// 內湖區潭美段四小段 369, and for request 6 a site in 中山區正義段). They are the screen at the time of recording and
+// platform estimates, not verified, and the page says so under the answer (svc.dev.note): "示範案例為錄影當時的畫面，數字
+// 為平台估算，未經查證。" No scores, and no advice to buy: the answers describe what the demo screen ranked or showed.
+// Each request's cards are the chapters of its story video (index.html, data-st). The other lines' figures are one
+// consistent made-up project: they agree with the documents' captions and the pop-up's steps in index.html (18 rules,
+// 23 clashes, 18 mm in 6 places, level 7 four days behind, 62% this period, 312 units of equipment, chiller CH-2 in
+// week 3, 12 upgrades). No real company or client is named.
 // scripts/build-fonts.cjs reads every file in assets/js, so the web fonts hold these characters once they are rebuilt.
 window.PRISM_SVC = {
-  // ---------- 01 development ----------
+  // ---------- 01 development (six requests; members: 0 site search, 1 zoning and floor area, 2 surroundings,
+  // 3 massing, 4 financial model, 5 façades, 6 sun and wind, 7 market prices, 8 feng shui, 9 reports) ----------
   dev: [
-    { team: [0, 1, 2, 3, 4], docs: [0], hi: 0,
+    // 1 the top sites in Taipei
+    { team: [0, 1, 2, 4], docs: [], hi: 0,
       zh: {
-        notes: ["2,184 筆地號，留下 33 筆", "容積率 400%", "捷運 450 m、公園步行 3 分鐘", "量體試算：建蔽率 18%", "內部報酬率 11.8%"],
-        sum: "符合條件的地有 <b>33</b> 筆，最值得先看的是 <b>A 地</b>：綜合評分 82，蓋住宅的內部報酬率估計 <b>11.8%</b>。",
+        notes: ["全市 53 標，條件內 29 筆，排出前 4 名", "第 1 名可建樓地板 983 m²", "看第 1 名周邊的交通、醫療和綠地", "稅前淨利 3.55 億，投資報酬率 185.6%"],
+        sum: "符合條件的地有 <b>29</b> 筆。示範畫面中排名第 1 的是<b>內湖潭美段 369</b>。",
         pts: [
-          "從 <b>2,184</b> 筆地號中，依面積與使用分區排除 2,151 筆，留下 33 筆。",
-          "A 地 <b>612 坪</b>，容積率 400%，可建樓地板面積約 2,448 坪。",
-          "步行 <b>450 m</b> 到捷運站、3 分鐘到公園，周邊機能在 33 筆中排第 2。",
-          "量體以建蔽率 <b>18%</b>、地上 12 層試算：從 LOGO 平面擠出，依四面臨路的道路高度比切削，再往南逐層退台，融入周邊街廓的尺度。"
+          "全市公開出售／法拍 <b>53</b> 標；限定 20–500 坪、住宅，範圍內 29 筆。",
+          "排除法規限制或暫不可開發 <b>7</b> 筆，另有 18 筆未評分，剩 4 筆排名。",
+          "示範畫面中第 1 名是潭美 369：第三種住宅區、<b>132 坪</b>，可建樓地板 983 m²。",
+          "財務試算稅前淨利 <b>3.55 億</b>，投資報酬率 185.6%。"
         ],
-        tk: "候選地排名", th: ["候選地", "面積", "評分", "內部報酬率"],
-        tr: [["A 地", "612 坪", "82", "11.8%"], ["B 地", "548 坪", "76", "10.4%"], ["C 地", "705 坪", "69", "9.1%"]],
-        rec: "先針對 A 地做產權與地上物調查，B 地列為備案。C 地面積最大，但臨路條件限制了車道出入，建議暫緩。"
+        tk: "篩選過程（示範畫面）", th: ["步驟", "筆數"],
+        tr: [["全市公開出售／法拍", "53"], ["符合條件", "29"], ["進入排名", "4"]],
+        rec: "排名只是起點：出價前要再確認法拍條件（示範案是不點交、有優先承買權）並重算財務。"
       },
       en: {
-        notes: ["2,184 parcels screened, 33 kept", "Floor area ratio 400%", "Metro 450 m, park 3 min on foot", "Massing study: 18% coverage", "IRR 11.8%"],
-        sum: "<b>33</b> parcels meet your criteria. Start with <b>Site A</b>: an overall score of 82, and an estimated IRR of <b>11.8%</b> for housing.",
+        notes: ["53 listings city-wide, 29 within the criteria, top 4 ranked", "No. 1 allows 983 m² of floor area", "Transport, healthcare and green space around No. 1", "Pre-tax profit NT$355M, return on investment 185.6%"],
+        sum: "<b>29</b> sites meet the criteria. In the demo, <b>Lot 369, Tanmei, Neihu</b> ranked first.",
         pts: [
-          "Of <b>2,184</b> parcels, 2,151 were ruled out by area and zoning. 33 remain.",
-          "Site A is <b>2,023 m²</b> (612 ping). At a floor area ratio of 400% it allows about 8,090 m² of floor area.",
-          "It is <b>450 m</b> from a metro station and 3 minutes on foot from a park: second of the 33 for amenities.",
-          "The massing study uses <b>18%</b> site coverage and 12 storeys: the logo's plan extruded, cut by the height-to-road-width ratio on all four streets, then stepped down floor by floor to the south, in scale with the blocks around."
+          "<b>53</b> sites are listed for sale or auction across Taipei; 29 are 66–1,650 m² (20–500 ping) and zoned for housing.",
+          "<b>7</b> are ruled out by zoning or cannot be developed yet, and 18 are not scored, leaving 4 to rank.",
+          "In the demo, No. 1 was Lot 369 in Tanmei: Residential Zone 3, <b>437 m²</b> (132 ping), 983 m² of buildable floor area.",
+          "The financial model gives a pre-tax profit of <b>NT$355M</b> and a return on investment of 185.6%."
         ],
-        tk: "Shortlist", th: ["Site", "Area", "Score", "IRR"],
-        tr: [["Site A", "2,023 m²", "82", "11.8%"], ["Site B", "1,812 m²", "76", "10.4%"], ["Site C", "2,331 m²", "69", "9.1%"]],
-        rec: "Look into Site A's ownership and existing structures first, and keep Site B as the alternative. Site C is the largest, but its road frontage limits vehicle access; we suggest putting it on hold."
+        tk: "Screening (demo)", th: ["Step", "Sites"],
+        tr: [["Listed for sale or auction", "53"], ["Meet the criteria", "29"], ["Ranked", "4"]],
+        rec: "A ranking is a starting point. Before bidding, check the auction terms (in the demo: no vacant possession and a right of first refusal) and rerun the financials."
       } },
-    { team: [0, 1, 2, 3, 4], docs: [0], hi: 0,
+    // 2 what the site can take, and what is around it
+    { team: [1, 2, 8], docs: [], hi: 3,
       zh: {
-        notes: ["2,184 筆地號，留下 21 筆", "容積率 400%，可作辦公使用", "捷運 300 m、臨 30 m 道路", "量體試算：建蔽率 18%", "內部報酬率 9.6%"],
-        sum: "可以蓋辦公的地有 <b>21</b> 筆，最合適的是 <b>B 地</b>：臨 30 m 道路、離捷運 300 m，綜合評分 82。",
+        notes: ["第三種住宅區，建蔽／容積 45／225%，可建樓地板 983 m²", "250 m 內建物樓高和街區密度、捷運／公園／醫療／學校步行範圍", "明堂、靠山和路沖，供客戶問起時參考"],
+        sum: "基地 <b>437 m²</b>（132.2 坪），第三種住宅區，法規上可建樓地板 <b>983 m²</b>（不含獎勵），高度比斜面 1:1.5 檢核符合。",
         pts: [
-          "<b>2,184</b> 筆地號中，面積與使用分區都符合辦公的有 21 筆。",
-          "B 地 <b>548 坪</b>，容積率 400%，可建樓地板面積約 2,192 坪。",
-          "規劃地上 <b>10 層</b>，標準層約 215 坪，適合整層出租的中型辦公。",
-          "500 m 內現有辦公大樓 <b>6 棟</b>，平均屋齡 27 年，近五年沒有新供給。"
+          "建蔽／容積 <b>45／225%</b>：可建樓地板 983 m²，還沒算容積獎勵。",
+          "3D 高度比斜面 1:1.5 檢核符合：最不利點 <b>23.4 m</b>，上限 30.7 m。",
+          "沿臨路方向切剖面，對照法規包絡和周邊建物，看可以蓋多高。",
+          "周邊：盤點 <b>250 m</b> 內每一棟建物的樓高和街區密度，並標出捷運、公園、醫療和學校的步行範圍。",
+          "風險提示：基地有土壤液化潛勢；示範畫面的土地成本 <b>0.40 億</b>（拍賣底價）。"
         ],
-        tk: "候選地排名", th: ["候選地", "面積", "評分", "內部報酬率"],
-        tr: [["B 地", "548 坪", "82", "9.6%"], ["C 地", "705 坪", "76", "8.8%"], ["A 地", "612 坪", "69", "7.9%"]],
-        rec: "B 地先比較整棟出租與分層出售兩種情境的報酬；C 地量體較大，建議同步確認停車與交通影響評估的門檻。"
+        tk: "基地概要（示範畫面）", th: ["項目", "數值"],
+        tr: [["基地面積", "437 m²（132.2 坪）"], ["使用分區", "第三種住宅區"], ["建蔽／容積", "45／225%"], ["可建樓地板", "983 m²（不含獎勵）"], ["高度檢核", "23.4 m，上限 30.7 m"]],
+        rec: "現勘時對照剖面看臨路和鄰棟高度，並先調地質資料確認液化潛勢；容積獎勵另外試算，983 m² 還沒算進去。"
       },
       en: {
-        notes: ["2,184 parcels screened, 21 kept", "Floor area ratio 400%, offices allowed", "Metro 300 m, on a 30 m road", "Massing study: 18% coverage", "IRR 9.6%"],
-        sum: "<b>21</b> parcels can take offices. <b>Site B</b> fits best: on a 30 m road, 300 m from the metro, with an overall score of 82.",
+        notes: ["Residential Zone 3, coverage and floor area ratios 45% / 225%, 983 m² of buildable floor area", "Building heights and block density within 250 m; walking distances to the MRT, parks, clinics and schools", "Frontage, backing and road alignment, for when clients ask"],
+        sum: "The site is <b>437 m²</b> (132.2 ping) in Residential Zone 3. Zoning allows <b>983 m²</b> of floor area before bonuses, and it passes the 1:1.5 height-plane check.",
         pts: [
-          "Of <b>2,184</b> parcels, 21 are large enough and zoned for offices.",
-          "Site B is <b>1,812 m²</b> (548 ping). At a floor area ratio of 400% it allows about 7,250 m² of floor area.",
-          "<b>Ten storeys</b> above ground with floors of about 710 m²: a mid-sized office building, let floor by floor.",
-          "There are <b>6</b> office buildings within 500 m, 27 years old on average, and no new supply in the last five years."
+          "Site coverage and floor area ratios of <b>45% and 225%</b>: 983 m² of buildable floor area, before any bonus.",
+          "The 3D height-plane check (1:1.5) passes: the critical point is at <b>23.4 m</b>, against a limit of 30.7 m.",
+          "Sections cut along the street compare the zoning envelope with the neighbours, to show how tall you can build.",
+          "Around the site: the height of every building within <b>250 m</b> and the block density, plus the MRT, parks, clinics and schools within walking distance.",
+          "Risks flagged: the site lies in a soil-liquefaction potential zone; the land cost in the demo is <b>NT$40M</b> (the auction reserve)."
         ],
-        tk: "Shortlist", th: ["Site", "Area", "Score", "IRR"],
-        tr: [["Site B", "1,812 m²", "82", "9.6%"], ["Site C", "2,331 m²", "76", "8.8%"], ["Site A", "2,023 m²", "69", "7.9%"]],
-        rec: "For Site B, compare the returns of letting the whole building and of selling it floor by floor. Site C allows a larger building, so check the thresholds for parking and a traffic impact assessment at the same time."
+        tk: "Site summary (demo)", th: ["Item", "Value"],
+        tr: [["Site area", "437 m² (132.2 ping)"], ["Zoning", "Residential Zone 3"], ["Coverage / floor area ratio", "45% / 225%"], ["Buildable floor area", "983 m² (before bonuses)"], ["Height check", "23.4 m, limit 30.7 m"]],
+        rec: "On the site visit, compare the street and the neighbours' heights with the sections, and get the ground survey for liquefaction first. Model any floor-area bonus separately: the 983 m² does not include it."
       } },
-    { team: [0, 1, 2, 3, 4], docs: [0], hi: 0,
+    // 3 how tall, and which façade
+    { team: [3, 5, 6], docs: [], hi: 0,
       zh: {
-        notes: ["2,184 筆地號，留下 9 筆", "容積率 400%、建蔽率 60%", "步行 10 分鐘內約 3.8 萬人", "量體試算：建蔽率 18%", "內部報酬率 10.2%"],
-        sum: "適合商場的地只有 <b>9</b> 筆，首選是 <b>C 地</b>：705 坪、雙面臨路，綜合評分 82。",
+        notes: ["第一名 7F・23.4 m，計容 980 m²", "評估 9 款立面，三個取向各推一款", "春秋分立面平均直射 4.9 小時"],
+        sum: "建議用<b>深陽臺加外緣植栽</b>：可登記陽臺約 <b>31.9 坪</b>，外殼節能 Req 上界 <b>30.9%</b>。",
         pts: [
-          "商場需要足夠的面寬與車道動線，<b>2,184</b> 筆地號中只有 9 筆符合。",
-          "C 地雙面臨路、面寬 <b>48 m</b>，建蔽率 60%，單層可規劃約 420 坪的賣場。",
-          "步行 10 分鐘的範圍內，居住人口約 <b>3.8 萬人</b>。",
-          "1 公里內已有 <b>2 座</b>商場，最近的一座距離 650 m。"
+          "以第一名量體（一般・斜線退台，7F）評估 <b>9</b> 款立面。",
+          "法規效益、節能、市場語彙三個取向各推一款。",
+          "深陽臺加外緣植栽可登記陽臺約 <b>31.9 坪</b>，免計容積；另外兩款沒有這項效益。",
+          "外殼節能 Req 上界 30.9%，水平遮陽格柵是 35.3%（越低越好）。",
+          "南向日照最長 <b>9.8 小時</b>，北向最短 1.0 小時。"
         ],
-        tk: "候選地排名", th: ["候選地", "面積", "評分", "內部報酬率"],
-        tr: [["C 地", "705 坪", "82", "10.2%"], ["A 地", "612 坪", "76", "9.3%"], ["B 地", "548 坪", "69", "8.1%"]],
-        rec: "C 地先做交通影響與停車數量的初步檢討，再依試算結果調整商場與住宅的樓層配置。"
+        tk: "立面前三名", th: ["名次", "立面", "取向"],
+        tr: [["第一名", "深陽臺加外緣植栽", "法規效益"], ["第二名", "水平遮陽格柵", "節能"], ["第三名", "石材基座加金屬框格", "市場語彙"]],
+        rec: "先用深陽臺加外緣植栽。想主打節能的話，第三名的外殼節能比較有餘裕（Req 上界 26.5%），可以再比較。"
       },
       en: {
-        notes: ["2,184 parcels screened, 9 kept", "Floor area ratio 400%, coverage 60%", "38,000 residents within a 10-minute walk", "Massing study: 18% coverage", "IRR 10.2%"],
-        sum: "Only <b>9</b> parcels suit a shopping centre. The first choice is <b>Site C</b>: 2,331 m² (705 ping) with roads on two sides, and an overall score of 82.",
+        notes: ["Top scheme: 7 storeys, 23.4 m, 980 m² counted floor area", "9 façades assessed, one picked for each of three aims", "Façades average 4.9 h of direct sun at the equinox"],
+        sum: "Go with <b>deep balconies with planted edges</b>: about <b>105 m²</b> (31.9 ping) of registrable balcony, and an envelope Req upper bound of <b>30.9%</b>.",
         pts: [
-          "A shopping centre needs frontage and room for vehicle access. Only 9 of <b>2,184</b> parcels have both.",
-          "Site C has roads on two sides and <b>48 m</b> of frontage. At 60% site coverage, each floor can hold about 1,390 m² of retail.",
-          "About <b>38,000</b> people live within a 10-minute walk.",
-          "There are already <b>2</b> shopping centres within 1 km, the nearest 650 m away."
+          "<b>9</b> façades were assessed on the top massing scheme (standard, stepped back, 7 storeys).",
+          "One was picked for each aim: regulatory gain, energy, market appeal.",
+          "Deep balconies with planted edges add about <b>105 m²</b> of registrable balcony that does not count toward floor area; the other two do not.",
+          "Envelope Req upper bound: 30.9%, against 35.3% for horizontal louvres (lower is better).",
+          "South faces get the most sun, <b>9.8 h</b>; north faces the least, 1.0 h."
         ],
-        tk: "Shortlist", th: ["Site", "Area", "Score", "IRR"],
-        tr: [["Site C", "2,331 m²", "82", "10.2%"], ["Site A", "2,023 m²", "76", "9.3%"], ["Site B", "1,812 m²", "69", "8.1%"]],
-        rec: "Start with a first check of traffic impact and parking numbers for Site C, then adjust how the floors are shared between retail and housing."
+        tk: "Top three façades", th: ["Rank", "Façade", "Aim"],
+        tr: [["1", "Deep balconies with planted edges", "Regulatory gain"], ["2", "Horizontal louvres", "Energy"], ["3", "Stone base with metal frames", "Market appeal"]],
+        rec: "Start with deep balconies with planted edges. If energy is the selling point, compare the third option: its envelope has more margin (Req upper bound 26.5%)."
+      } },
+    // 4 what it makes, and the bid ceiling
+    { team: [7, 3, 4], docs: [], hi: 1,
+      zh: {
+        notes: ["內湖預售中位 111.4 萬/坪", "可銷售 471 坪", "稅前淨利 3.55 億，投資報酬率 185.6%，出價上限每坪 212 萬"],
+        sum: "這案賺錢：稅前淨利 <b>3.55 億</b>，投資報酬率 <b>185.6%</b>，比公司關卡 23.8% 高 161.8 個百分點。",
+        pts: [
+          "總銷 <b>5.46 億</b>：售價 111.4 萬/坪，加車位 0.22 億。",
+          "總成本 <b>1.91 億</b>，最大的是營建（含設計、拆除），占 46.5%。",
+          "獲利對售價最敏感：每坪少 1 萬，稅前淨利少 437 萬。",
+          "售價跌到 <b>38.6 萬/坪</b>就跌破關卡，30.3 萬/坪不賺錢。",
+          "用殘餘法反推，出價上限每坪 <b>212 萬</b>；示範畫面的預估取得成本是每坪 30 萬。"
+        ],
+        tk: "三種情境", th: ["情境", "投資報酬率"],
+        tr: [["保守", "172.2%"], ["基準", "185.6%"], ["樂觀", "199.3%"]],
+        rec: "售價守在每坪 38.6 萬以上；開價用內湖預售中位 111.4 萬試算，不宜再拉高。"
+      },
+      en: {
+        notes: ["Neihu pre-sale median NT$1.114M per ping", "471 ping saleable", "Pre-tax profit NT$355M, return on investment 185.6%, bid ceiling NT$2.12M per ping"],
+        sum: "The project pays: a pre-tax profit of <b>NT$355M</b> and a return on investment of <b>185.6%</b>, 161.8 points above the 23.8% hurdle.",
+        pts: [
+          "Sales of <b>NT$546M</b>: NT$1.114M per ping, plus NT$22M of parking.",
+          "Costs of <b>NT$191M</b>, the largest being construction (with design and demolition) at 46.5%.",
+          "Profit is most sensitive to price: every NT$10,000 per ping less takes NT$4.37M off pre-tax profit.",
+          "Below <b>NT$386,000 per ping</b> the project misses the hurdle; at NT$303,000 it makes nothing.",
+          "Working back from the residual value, the bid ceiling is <b>NT$2.12M per ping</b>; the estimated acquisition cost in the demo is NT$300,000 per ping."
+        ],
+        tk: "Three scenarios", th: ["Scenario", "Return on investment"],
+        tr: [["Conservative", "172.2%"], ["Base", "185.6%"], ["Optimistic", "199.3%"]],
+        rec: "Hold the price above NT$386,000 per ping, and model sales at the Neihu pre-sale median of NT$1.114M; don't push it higher."
+      } },
+    // 5 the bottom line on one page, and a report
+    { team: [4, 3, 9], docs: [], hi: 2,
+      zh: {
+        notes: ["投資報酬率 185.6%（平台估算，未經查證）", "計容 980 m²，18 戶", "基礎、標準、進階三種報告"],
+        sum: "一頁看完四個數字：投資報酬率 <b>185.6%</b>（平台估算，未經查證）、稅前淨利 <b>3.55 億</b>、出價上限每坪 <b>212 萬</b>、計容 980 m²。要不要出價由你們決定，報告已經備好。",
+        pts: [
+          "投資報酬率 <b>185.6%</b>（平台估算，未經查證），門檻 23.8%。",
+          "稅前淨利 <b>3.55 億</b>，毛利率 75.8%。",
+          "出價上限每坪 <b>212 萬</b>；示範畫面的預估取得成本是每坪 30 萬。",
+          "量體計容 <b>980 m²</b>，18 戶。",
+          "<b>土開規劃策略報告</b>一鍵產出三種：基礎版看懂這塊地，標準版算清能蓋多少、賺不賺，進階版看見蓋起來的樣子；另有可互動的 3D 規劃策略報告，可以直接拿去開會。"
+        ],
+        tk: "一頁決策（示範畫面）", th: ["項目", "數字"],
+        tr: [["投資報酬率", "185.6%（平台估算，未經查證）"], ["稅前淨利", "3.55 億"], ["出價上限", "每坪 212 萬"], ["量體", "計容 980 m²，18 戶"]],
+        rec: "這一頁是錄影當時的平台估算，不是買或不買的答案。董事會前先確認法拍條件、重算財務；給老闆看標準版（能蓋多少、賺不賺），再附上 3D 報告。"
+      },
+      en: {
+        notes: ["Return on investment 185.6% (platform estimate, not verified)", "980 m² counted floor area, 18 units", "Three reports: Basic, Standard, Advanced"],
+        sum: "Four figures on one page: a return on investment of <b>185.6%</b> (platform estimate, not verified), a pre-tax profit of <b>NT$355M</b>, a bid ceiling of <b>NT$2.12M per ping</b> and 980 m² of counted floor area. Whether to bid is your call; the report is ready.",
+        pts: [
+          "Return on investment: <b>185.6%</b> (platform estimate, not verified), against a hurdle of 23.8%.",
+          "Pre-tax profit: <b>NT$355M</b>, a gross margin of 75.8%.",
+          "Bid ceiling: <b>NT$2.12M per ping</b>; the estimated acquisition cost in the demo is NT$300,000 per ping.",
+          "Massing: <b>980 m²</b> of counted floor area, 18 units.",
+          "The <b>land development planning strategy report</b> comes in three versions at one click: Basic explains the land, Standard works out what you can build and whether it pays, Advanced shows what it will look like. The interactive 3D planning strategy report is ready for the meeting room."
+        ],
+        tk: "One-page decision (demo)", th: ["Item", "Figure"],
+        tr: [["Return on investment", "185.6% (platform estimate, not verified)"], ["Pre-tax profit", "NT$355M"], ["Bid ceiling", "NT$2.12M per ping"], ["Massing", "980 m² counted floor area, 18 units"]],
+        rec: "This page is the platform's estimate at the time of recording, not an answer to whether to buy. Before the board, check the auction terms and rerun the financials; give the boss the Standard report (what you can build and whether it pays), with the 3D report attached."
+      } },
+    // 6 off-market sites: redevelopment and senior housing
+    { team: [0, 2], docs: [], hi: 2,
+      zh: {
+        notes: ["海砂屋列管 147 筆，範圍內 107 筆；樂齡快篩優先研究 54 筆", "步行到捷運約 291 m，長者約 5.8 分鐘"],
+        sum: "全市海砂屋列管 <b>147</b> 筆，範圍內 <b>107</b> 筆。示範畫面中第 1 名是<b>中山區正義段的一處基地</b>：以都更計、屋齡 50 年以上。",
+        pts: [
+          "不只看法拍：從全市海砂屋列管的 <b>147</b> 筆找起，範圍內 107 筆，另有 6 筆未評分。",
+          "示範畫面中第 1 名是中山區正義段的一處基地，以都更計、屋齡 <b>50 年以上</b>。",
+          "樂齡快篩：全市 107 筆，其中 <b>54</b> 筆列為優先研究。",
+          "樂齡的示範畫面中，第 1 名也是中山區正義段的一處基地：生活圈適配、可開發，步行到捷運約 <b>291 m</b>，長者約 5.8 分鐘。"
+        ],
+        tk: "篩選過程（示範畫面）", th: ["步驟", "筆數"],
+        tr: [["海砂屋列管", "147"], ["範圍內", "107"], ["樂齡優先研究", "54"]],
+        rec: "未上市的地沒有標售，下一步是確認產權、住戶的都更意願和樂齡住宅的相關法規。示範排名是錄影當時的畫面，之後可能已經變動。"
+      },
+      en: {
+        notes: ["147 sea-sand listings, 107 within the criteria; 54 marked for priority senior-housing study", "About 291 m to the MRT, 5.8 min at a senior's pace"],
+        sum: "<b>147</b> buildings across Taipei are listed for sea-sand concrete, <b>107</b> of them within the criteria. In the demo, No. 1 was <b>a site in Zhengyi Section, Zhongshan District</b>: counted as urban renewal, with buildings over 50 years old.",
+        pts: [
+          "Looking beyond auctions: of the <b>147</b> buildings listed for sea-sand concrete across Taipei, 107 are within the criteria and 6 are not scored.",
+          "In the demo, No. 1 was a site in Zhengyi Section, Zhongshan District: counted as urban renewal, with buildings <b>over 50 years</b> old.",
+          "Senior-housing screen: 107 sites city-wide, <b>54</b> of them marked for priority study.",
+          "In the senior-housing demo, No. 1 was also a site in Zhengyi Section, Zhongshan District: a good fit for everyday amenities and developable, about <b>291 m</b> on foot from the MRT, 5.8 minutes at a senior's pace."
+        ],
+        tk: "Screening (demo)", th: ["Step", "Sites"],
+        tr: [["Listed for sea-sand concrete", "147"], ["Within the criteria", "107"], ["Priority study for senior housing", "54"]],
+        rec: "Off-market sites are not for sale yet. The next step is the title, the residents' appetite for redevelopment and the rules for senior housing. The demo ranking is the screen at the time of recording and may have changed since."
       } }
   ],
 
