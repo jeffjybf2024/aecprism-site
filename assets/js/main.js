@@ -358,6 +358,53 @@
         return /\.jpe?g$/i.test(nm) ? D.d + sub + nm.replace(/\.jpe?g$/i, ".webp") : null;
       }
       function bigSrc(f) { var D = dirOf(f); return D.big === "j" ? f.src : varSrc(f, D.big === "m" ? "m/" : "") || f.src; }
+      // Packs (the live site): a folder's WebPs bundled a few frames to a file, DIR/pk/KIND-NNN.bin (w the full size,
+      // m, t the previews), listed in manifest.packs (scripts/build-deploy.cjs): { DIR: { names, w|m|t: { per, len } } }.
+      // GitHub Pages' edge keeps few of the frames, and one it has not kept takes 0.4-3 s to start coming whatever its
+      // size: a pack costs that wait once for its frames. Each frame is cut from its pack (a Blob) and loaded as before.
+      // No packs (the working tree, ?packs=0): a file a frame. A pack that fails twice: its frames as files.
+      var PK = m.packs && typeof Blob === "function" && window.URL && URL.createObjectURL && !/[?&]packs=0\b/.test(location.search) ? m.packs : null;
+      var pkGot = {}, pkUse = 0, byKey = null;
+      function packOf(f, kind) {
+        var D = dirOf(f), P = PK && PK[D.d], K = P && P[kind], nm = f.src.slice(D.d.length).replace(/\.jpe?g$/i, "");
+        if (!K) return null;
+        if (!P.at) { P.at = {}; P.names.forEach(function (n, i) { P.at[n] = i; }); }
+        var i = P.at[nm]; if (i === undefined) return null;
+        var p = Math.floor(i / K.per), off = 0; for (var j = p * K.per; j < i; j++) off += K.len[j];
+        var url = D.d + "pk/" + kind + "-" + ("00" + p).slice(-3) + ".bin";
+        if (pkGot[url] && pkGot[url].fails >= 2) return null;
+        return { url: url, off: off, len: K.len[i], kind: kind, first: p * K.per, n: Math.min(K.per, P.names.length - p * K.per), P: P, D: D };
+      }
+      // the pack's Blob (once: kept while it is among the latest used; the previews' packs are kept)
+      function packGet(pk, prio) {
+        var e = pkGot[pk.url];
+        if (e && e.p) { e.t = ++pkUse; return e.p; }
+        e = pkGot[pk.url] = { p: null, blob: null, wait: true, t: ++pkUse, fails: e ? e.fails : 0, big: pk.kind !== "t" };
+        e.p = fetch(pk.url, { priority: prio || "auto" }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+          e.blob = b; e.wait = false; packTrim(); return b;
+        }, function () { e.wait = false; e.p = null; e.fails++; throw 0; });
+        return e.p;
+      }
+      function packTrim() {
+        var keep = 40, got = Object.keys(pkGot).filter(function (u) { var e = pkGot[u]; return e.big && e.blob; });
+        if (got.length <= keep) return;
+        got.sort(function (a, b) { return pkGot[a].t - pkGot[b].t; });
+        got.slice(0, got.length - keep).forEach(function (u) { pkGot[u].p = null; pkGot[u].blob = null; });
+      }
+      function packHeld(pk) { var e = pkGot[pk.url]; return !!(e && e.p); }
+      function pkPending() { var n = 0; for (var u in pkGot) { var e = pkGot[u]; if (e.big && e.p && e.wait) n++; } return n; }
+      function bigPack(f) { var D = dirOf(f); return D.big !== "j" ? packOf(f, D.big === "m" ? "m" : "w") : null; }
+      function packURL(pk, blob) { return URL.createObjectURL(blob.slice(pk.off, pk.off + pk.len, "image/webp")); }
+      // the frames of a pack (every list's, a shared frame once): by the name of their JPEG
+      function packFrames(pk) {
+        if (!byKey) { byKey = {}; [iL, seq, dayL, leadL, upL].forEach(function (l) { if (l) l.forEach(function (f) { (byKey[f.src] || (byKey[f.src] = [])).indexOf(f) < 0 && byKey[f.src].push(f); }); }); }
+        var out = [];
+        for (var i = pk.first; i < pk.first + pk.n; i++) (byKey[pk.D.d + pk.P.names[i] + ".jpg"] || []).forEach(function (f) { if (out.indexOf(f) < 0) out.push(f); });
+        return out;
+      }
+      // frames in flight waiting on a pack another frame asked for do not take a lane (pump): at most this many big
+      // packs on their way at once
+      function packLanes() { return flow.moving && Math.abs(flow.v) > 8 ? 3 : 4; }
 
       // Frames load nearest-first around the page; moving, a little further ahead of it than behind it, the closest
       // ahead first from where the page will be when they arrive (flow: set by update from the sequence on screen).
@@ -383,16 +430,19 @@
         return nearest(l, at, 0);
       }
       function load(l, i) {
-        var f = l[i], img = new Image(), D = dirOf(f), viaVar = D.big !== "j", t0 = performance.now(); f.st = 1; busy++; left--; f.ld = img;
+        var f = l[i], img = new Image(), D = dirOf(f), viaVar = D.big !== "j", t0 = performance.now(), pk = viaVar ? bigPack(f) : null;
+        // (a frame waiting on its pack takes no lane: pump keeps the packs on their way to packLanes())
+        f.st = 1; f.bz = pk ? 0 : 1; busy += f.bz; left--; f.ld = img;
         if (viaVar && !D.bp) { D.bp = 1; f.probe = D; }
         img.decoding = "async";
         if (l === flow.L && Math.abs(i - flow.at) < 3) img.fetchPriority = "high"; // the frame on screen
         img.onload = function () {
           var done = function () {
+            if (img.pku) { URL.revokeObjectURL(img.pku); img.pku = null; }
             if (f.ld !== img) return; // let go meanwhile (trimCache)
             if (f.probe) { f.probe.bp = 2; f.probe = null; }
             f.ld = null; flow.lat += (Math.min(2, (performance.now() - t0) / 1000) - flow.lat) * 0.2;
-            f.st = 2; f.img = img; busy--; dirty = true; if (f.isSeq) self.ready = true; if (f.isIntro) self.introReady = true;
+            f.st = 2; f.img = img; if (f.bz) { busy--; f.bz = 0; } dirty = true; if (f.isSeq) self.ready = true; if (f.isIntro) self.introReady = true;
             if (f.isLead && self.leadFailed) { f.st = 3; f.img = null; } // arrived after the lead was given up: not kept
             if (f.isUp && self.upFailed) { f.st = 3; f.img = null; }
             pump();
@@ -400,10 +450,11 @@
           if (img.decode) img.decode().then(done, done); else done();
         };
         img.onerror = function () {
+          if (img.pku) { URL.revokeObjectURL(img.pku); img.pku = null; if (f.ld === img) { img.src = bigSrc(f); return; } } // (cut from its pack but no picture: the file)
           if (f.ld !== img) return;
           // no lighter version here: the whole folder goes back to its JPEGs (tried once), this frame first
           if (viaVar) { viaVar = false; D.big = "j"; f.probe = null; img.src = f.src; return; }
-          f.ld = null; f.st = 3; busy--;
+          f.ld = null; f.st = 3; if (f.bz) { busy--; f.bz = 0; }
           if (f === main[0]) self.failed = true;
           if (dayL && f === dayL[dayKeys[0]]) self.dayFailed = true;
           // a missing station frame of the one-take: the opening goes back to the photographs
@@ -428,7 +479,16 @@
           }
           pump();
         };
-        img.src = viaVar ? bigSrc(f) : f.src;
+        if (!pk) { img.src = viaVar ? bigSrc(f) : f.src; return; }
+        packGet(pk, img.fetchPriority === "high" ? "high" : "auto").then(function (b) {
+          if (f.ld !== img) return;
+          f.bz = 1; busy++; img.pku = packURL(pk, b); img.src = img.pku;
+        }, function () {
+          // the pack did not come: the frame back in line (its pack asked for again; after two failures, files)
+          if (f.ld !== img) return;
+          f.ld = null; f.st = 0; left++; if (f.probe) { f.probe.bp = 0; f.probe = null; }
+          setTimeout(pump, 500);
+        });
       }
       // the day's section frames first, then the one nearest to where the page is
       function dayNext() {
@@ -470,6 +530,9 @@
           if (k < 0 && dayL && nearDay) { l = dayL; k = dayNext(); }
           if (k < 0 && iOk && nearIntro && !vHold) { l = iL; k = nearest(iL, introAt, 0); }
           if (k < 0) return;
+          // a frame whose pack is not yet asked for: only while fewer than packLanes() packs are on their way
+          var npk = PK ? bigPack(l[k]) : null;
+          if (npk && !packHeld(npk) && pkPending() >= packLanes()) return;
           load(l, k);
         }
       }
@@ -523,7 +586,8 @@
         }
       }
       function loadThumb(f, near) {
-        var D = dirOf(f), src = D.t ? varSrc(f, "t/") : null;
+        var D = dirOf(f), tp = D.t ? packOf(f, "t") : null, src = D.t ? varSrc(f, "t/") : null;
+        if (tp) return thumbPack(tp, near);
         if (!src) { f.ts = 3; return true; }
         if (D.tp === 1) return false; // the folder's first preview still on its way
         var im = new Image(), probe = !D.tp; f.ts = 1; tbusy++; if (probe) D.tp = 1;
@@ -532,6 +596,26 @@
         // the first missing preview: none for that folder
         im.onerror = function () { tbusy--; f.ts = 3; D.t = false; if (probe) D.tp = 2; pump(); };
         im.src = src;
+        return true;
+      }
+      // the previews of a pack: all its frames (in every list) at once, one lane for the pack
+      function thumbPack(pk, near) {
+        var D = pk.D;
+        if (D.tp === 1) return false; // the folder's first pack still on its way
+        var probe = !D.tp, fs = packFrames(pk).filter(function (g) { return !g.ts; });
+        if (probe) D.tp = 1;
+        fs.forEach(function (g) { g.ts = 1; }); tbusy++;
+        packGet(pk, near ? "high" : "low").then(function (b) {
+          tbusy--; if (probe) D.tp = 2;
+          fs.forEach(function (g) {
+            var q = packOf(g, "t"); if (!q || q.url !== pk.url) { g.ts = 0; return; }
+            var im = new Image(), u = packURL(q, b); im.decoding = "async";
+            im.onload = function () { URL.revokeObjectURL(u); g.ts = 2; g.tim = im; dirty = true; };
+            im.onerror = function () { URL.revokeObjectURL(u); g.ts = 3; };
+            im.src = u;
+          });
+          pump();
+        }, function () { tbusy--; if (probe) D.tp = 0; fs.forEach(function (g) { g.ts = 0; }); setTimeout(pump, 500); });
         return true;
       }
       // The warming: the frames past the decoded ones, ahead of the page as it last moved (about three screens, by the
@@ -551,6 +635,15 @@
       }
       function known(f) { var D = dirOf(f); return D.big === "j" || D.bp === 2; } // (warmed in the version that will be drawn)
       function warmOne(f) {
+        var pk = bigPack(f);
+        if (pk) {
+          // (a pack: its frames all warmed by it)
+          if (packHeld(pk)) { f.w = 2; return; }
+          f.w = 1; wbusy++;
+          packGet(pk, "low").then(function () { packFrames(pk).forEach(function (g) { if (!g.w) g.w = 2; }); f.w = 2; }, function () { f.w = 0; })
+            .then(function () { wbusy--; pump(); });
+          return;
+        }
         var D = dirOf(f), url = bigSrc(f), again = false; f.w = 1; wbusy++;
         fetch(url, { priority: "low" }).then(function (r) {
           // no lighter version: the folder's JPEGs from now on (this frame warmed again as one)
@@ -569,7 +662,8 @@
           if (f.st === 2 && Math.abs(i - at) > r) {
             f.img = null; f.st = 0; left++;
           } else if (f.st === 1 && f.ld && (radius < 0 || Math.abs(i - at) > r + 8)) {
-            var im = f.ld; f.ld = null; im.onload = im.onerror = null; im.src = ""; f.st = 0; busy--; left++;
+            var im = f.ld; f.ld = null; im.onload = im.onerror = null; im.src = ""; f.st = 0; if (f.bz) { busy--; f.bz = 0; } left++;
+            if (im.pku) { URL.revokeObjectURL(im.pku); im.pku = null; }
             if (f.probe) { f.probe.bp = 0; f.probe = null; } // (the folder's try let go: the next frame tries)
           }
         });
@@ -852,7 +946,8 @@
           var cnt = function (key, v) { var n = 0; [iL, seq, dayL, leadL, upL].forEach(function (l) { if (l) l.forEach(function (f) { if (f[key] === v && !f._c) { f._c = 1; n++; } }); }); [iL, seq, dayL, leadL, upL].forEach(function (l) { if (l) l.forEach(function (f) { f._c = 0; }); }); return n; };
           var fm = {}; Object.keys(dirs).forEach(function (d) { fm[d] = dirs[d].big + (dirs[d].t ? "+t" : ""); });
           return { services: loaded(seq), intro: loaded(iL), day: loaded(dayL), lead: loaded(leadL), up: loaded(upL), busy: busy,
-            previews: cnt("ts", 2), warmed: cnt("w", 2), decoded: cnt("st", 2), inflight: [busy, tbusy, wbusy], formats: fm };
+            previews: cnt("ts", 2), warmed: cnt("w", 2), decoded: cnt("st", 2), inflight: [busy, tbusy, wbusy], formats: fm,
+            packs: PK ? [Object.keys(pkGot).filter(function (u) { return pkGot[u].p; }).length, pkPending()] : null };
         },
         introKeysReady: function () { return !iL || self.introFailed || iKeys.every(function (k) { return iL[k].st >= 2; }); },
         // a world point -> where it is on screen now ([x, y] viewport CSS pixels, with the cover crop and the lens
