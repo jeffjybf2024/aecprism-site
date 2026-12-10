@@ -111,11 +111,21 @@ html[lang="en"] .pr .zhsub{display:none}
 .steps b{color:#9fc0ff;font-size:14px;padding-top:4px}.steps h4{margin:0 0 4px;font-size:20px}.steps p{margin:0;color:#c3cde6}
 .form{display:grid;gap:16px;background:#fff;color:var(--ink);padding:32px;border-radius:6px}
 .form label{display:grid;gap:6px;font-size:14px;font-weight:600}
-.form input,.form select,.form textarea{font:inherit;padding:12px 14px;border:1px solid #c9cfdd;border-radius:4px;background:#fff;color:var(--ink)}
+.form input,.form select,.form textarea{font:inherit;padding:12px 14px;border:1px solid #8a93ab;border-radius:4px;background:#fff;color:var(--ink)}
 .form input:focus,.form select:focus,.form textarea:focus{outline:2px solid var(--navy-2);border-color:transparent}
 .hp{position:absolute;left:-9999px}
 .submit{background:var(--navy);color:#fff;border:0;border-radius:4px;padding:14px;font:700 16px var(--sans);cursor:pointer}.submit:hover{background:var(--navy-2)}
 .status{margin:0;min-height:1.5em;font-size:14px}.status.ok{color:#0a7a45}.status.bad{color:#b3261e}
+/* contact form: required marks, a message under each field that is wrong, the privacy line, the way out when sending fails */
+.form .fld{display:grid;gap:6px}
+.form .req{font-weight:400;opacity:.8}
+.form .ferr{font-size:13px;font-weight:600;line-height:1.4;color:#b3261e}
+.form [aria-invalid="true"]{border-color:#b3261e}
+.form .fnote{margin:-6px 0 0;font-size:13px;line-height:1.5;opacity:.82}
+.form .submit:disabled{opacity:.7;cursor:progress}
+.form .status{line-height:1.6}.form :is(.fnote,.status){text-wrap:pretty}
+.form .status a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.form .status .copymail{display:inline-block;margin-left:6px;padding:3px 10px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;font:600 13px var(--sans);cursor:pointer}
 
 .foot{padding:48px 24px;text-align:center;background:var(--paper);border-top:1px solid var(--line)}
 .foot img{height:56px;margin:0 auto 12px}.foot p{margin:0;color:var(--mute);font-size:12px}
@@ -335,7 +345,7 @@ body{font-family:"Noto Sans TC","Segoe UI","Microsoft JhengHei",system-ui,sans-s
 .contact-sec .two{align-items:center}
 .glass{background:rgba(10,14,28,.5);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid rgba(255,255,255,.18);color:#fff}
 .glass label{color:#e8eefb}
-.glass input,.glass select,.glass textarea{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+.glass input,.glass select,.glass textarea{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.45);color:#fff}
 .glass select option{color:#0d1b3d}
 .glass input:focus,.glass select:focus,.glass textarea:focus{outline:2px solid var(--acc);border-color:transparent}
 .glass .submit.btn{width:100%;padding:15px;font-size:16px;border-radius:4px;box-shadow:none}
@@ -627,7 +637,7 @@ body.veil-on .showcase,body.veil-on .services{background:transparent}
 /* ===== light theme: paper ground, ink type, amber kept as the accent =====
    the live background still runs behind everything; the veil turns it to paper over the sections
    and only lifts the text areas over the photos. --acc stays for fills; --acc-text is amber dark enough to read on paper */
-:root{--paper:#f6f4ee;--paper-rgb:246,244,238;--acc-text:#a8620f;--body:#3b4258}
+:root{--paper:#f6f4ee;--paper-rgb:246,244,238;--acc-text:#93550b;--body:#3b4258}
 body{background:var(--paper)}
 ::selection{background:rgba(240,166,74,.35)}
 .bgfx{background:var(--paper)}
@@ -706,8 +716,9 @@ body.veil-on .services{background:transparent}
 /* contact form */
 .glass{background:rgba(255,255,255,.76);border-color:rgba(13,27,61,.1);color:var(--ink);box-shadow:0 24px 60px rgba(13,27,61,.12)}
 .glass label{color:var(--ink)}
-.glass input,.glass select,.glass textarea{background:#fff;border-color:#c9cfdd;color:var(--ink)}
+.glass input,.glass select,.glass textarea{background:#fff;border-color:#8a93ab;color:var(--ink)}
 .glass .status.ok{color:#0a7a45}.glass .status.bad{color:#b3261e}
+.glass .ferr{color:#b3261e}.glass [aria-invalid="true"]{border-color:#b3261e}
 /* footer */
 .foot,.page-about .foot{background:var(--paper);border-top:1px solid var(--line)}
 body:not(.page-about):not(.page-team) .foot{
@@ -746,7 +757,7 @@ body.gl-on .ab-map::after{background:linear-gradient(rgba(var(--paper-rgb),.92),
 .gframe::before{background:radial-gradient(circle,#0b1a3f 0 58%,rgba(11,26,63,0) 72%);box-shadow:0 30px 90px rgba(13,27,61,.18)}
 
 /* shared UI tokens for the parallel groups: B and D build new UI with these (light theme values) */
-:root{--ui-bg:rgba(255,255,255,.78);--ui-bg-solid:#fbfaf7;--ui-fg:#0d1b3d;--ui-dim:#5d6786;--ui-line:rgba(13,27,61,.12);--ui-accent:var(--acc);--ui-accent-ink:var(--acc-ink);--ui-accent-text:#a8620f;--ui-shadow:0 18px 50px rgba(13,27,61,.12)}
+:root{--ui-bg:rgba(255,255,255,.78);--ui-bg-solid:#fbfaf7;--ui-fg:#0d1b3d;--ui-dim:#5d6786;--ui-line:rgba(13,27,61,.12);--ui-accent:var(--acc);--ui-accent-ink:var(--acc-ink);--ui-accent-text:#93550b;--ui-shadow:0 18px 50px rgba(13,27,61,.12)}
 
 /* phones: the logo keeps its proportions (flex:none), so the menu tightens to fit beside it */
 @media (max-width:560px){.brand img{height:13px}.topbar{padding:12px 14px}.topbar nav{gap:10px;font-size:12px}.topbar .lang{padding:5px 9px}}
@@ -767,11 +778,9 @@ body.gl-on .ab-map::after{background:linear-gradient(rgba(var(--paper-rgb),.92),
 /* 360-wide phones: with the switch the first link ran into the word mark */
 @media (max-width:375px){.fs{display:none}}
 
-/* through the opening (autoplay and the brand on station 3: body.brand-off, main.js) the top bar keeps only the
-   language and full-screen switches; the links come in with the word mark on the way to the positioning line.
-   The links keep their place while hidden, so the switches do not move */
+/* through the opening (autoplay and the brand on station 3: body.brand-off, main.js) the word mark stays off the top
+   bar (one AEC PRISM on screen at a time); the links and the switches stay, so the way round the site is always there */
 .topbar nav a{transition:opacity .45s ease,visibility 0s}
-body.brand-off .topbar nav a{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s .25s}
 
 /* "向下捲動": the word, then a thin 1px line below it with a short light running down it (ease-out, 1.8 s, looping).
    It runs only while the hint is up (.on, main.js); with reduced motion the line stands still */

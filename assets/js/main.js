@@ -341,7 +341,21 @@
       var box = document.querySelector(".bgfx"), after = document.getElementById("gl3");
       box.insertBefore(cv, after ? after.nextSibling : box.firstChild);
       var busy = 0, want = 0, dayAt = 0, nearDay = false, nearServices = false, dirty = true, lastKey = "", trimAt = 0, self;
-      var shown = null; // the frame on screen: { L, k, cams, ox, oy, w, h } (canvas pixels)
+      var shown = null; // the frame on screen: { L, k, cams, ox, oy, w, h, th } (canvas pixels; th: a preview)
+      // the last whole frame drawn ({ L, k, cams, tag, img }: kept by its picture, which trimCache may let go from its
+      // list meanwhile), and whether the canvas was resized (cleared) since the last draw. On a long way (a jump: further
+      // than PREV_NEAR frames from that frame, or into another sequence) it stays on screen until the frame wanted, or
+      // one within a frame and a half of it, has come: no preview, no frame of another sequence, no far frame.
+      // aSpd: how fast the place moves through the sequence on screen (frames a second: the last step's pace at once,
+      // a faster one before it let go over about 150 ms); above
+      // PREV_FAST (about 3 screens a second: a jump from the chapter rail or a link, not a scroll) no previews either.
+      // jumpT: when a jump was asked for (a chapter rail node or a link to a place on the page; let go when the scroll
+      // ends, the visitor scrolls on, or after 4 s): no previews meanwhile, however slowly it starts.
+      var sharp = null, sized = false, PREV_NEAR = 8, PREV_FAST = 120, aSpd = 0, jumpT = -1e9;
+      document.addEventListener("click", function (e) {
+        if (e.target && e.target.closest && e.target.closest('#chr [data-go], a[href^="#"]')) jumpT = performance.now();
+      }, true);
+      ["scrollend", "wheel", "touchstart", "keydown"].forEach(function (n) { window.addEventListener(n, function () { jumpT = -1e9; }, { passive: true }); });
       var view = { kx: 1, ky: 1, x: 0, y: 0 }; // canvas pixels -> viewport CSS pixels
       // the lighter versions per folder (frameVar): big "m" (m/*.webp), "w" (*.webp) or "j" (the JPEGs); t: previews.
       // Each folder's first request marks the try (bp, tp: 1 trying, 2 there). The big frames load as the lighter version
@@ -1063,10 +1077,11 @@
           var fnow = performance.now(), fdt = (fnow - flow.t) / 1000, fda = at - flow.at;
           if (flow.L === L && fdt > 0 && fdt < 0.5) {
             flow.v += (fda / fdt - flow.v) * (1 - Math.exp(-fdt / 0.25));
+            aSpd = Math.max(Math.abs(fda / fdt), aSpd * Math.exp(-fdt / 0.15));
             if (Math.abs(fda) > 0.02) { flow.dir = fda > 0 ? 1 : -1; flow.still = fnow; }
             var fdy = Math.abs(window.scrollY - flow.y);
             if (fdy > 2 && Math.abs(fda) > 0.01) L.fps = (L.fps || 30) + (Math.min(200, Math.abs(fda) / fdy * innerHeight) - (L.fps || 30)) * 0.1;
-          } else flow.v = 0;
+          } else { flow.v = 0; aSpd = 0; }
           flow.L = L; flow.at = at; flow.t = fnow; flow.y = window.scrollY; flow.moving = fnow - flow.still < 400;
           var clock = performance.now();
           if (clock - trimAt > 150) {
@@ -1086,19 +1101,48 @@
           pump();
           var dpr = Math.min(window.devicePixelRatio || 1, 1.5, IW / Math.max(1, cv.clientWidth)), W = Math.round(cv.clientWidth * dpr) || 1, H = Math.round(cv.clientHeight * dpr) || 1;
           if (cv.width !== W || cv.height !== H) {
-            cv.width = W; cv.height = H; dirty = true;
+            cv.width = W; cv.height = H; dirty = true; sized = true;
             var r = cv.getBoundingClientRect();
             view = { kx: r.width / W, ky: r.height / H, x: r.left, y: r.top };
           }
-          var k = pick(L, at), th = null, vd = self.vid;
+          var k = pick(L, at), th = null, vd = self.vid, hold = null, skip = false;
           // the preview layer: the frame wanted has not arrived (the nearest that has is more than a frame and a half
           // away, or none has) but its small picture has: that, enlarged and very lightly softened, until the frame comes.
-          // Still one picture on screen, never two.
-          if (frameVar.t && (k < 0 || Math.abs(k - at) > 1.5)) {
+          // Still one picture on screen, never two. Only while the page moves as a scroll does (slower than PREV_FAST)
+          // and by small steps: within PREV_NEAR frames of the last whole frame on screen, or on from the picture on
+          // screen (within 3 frames of it, the same sequence: a scroll going on past the frames that have come). On a
+          // long way (a jump from the chapter rail, a link) the last whole frame stays on screen instead until the frame
+          // wanted comes. Before any whole frame has been drawn, as ever: the preview, the nearest frame, and while none
+          // of the sequence has loaded the services' (the story's first frame).
+          var tPrev = function () {
             var r0 = Math.round(at), tk = [r0, r0 + (at >= r0 ? 1 : -1)].filter(function (j) { return L[j] && L[j].ts === 2; })[0];
             if (tk !== undefined) { k = tk; th = L[tk].tim; }
+          };
+          if (k < 0 || Math.abs(k - at) > 1.5) {
+            if (!sharp) {
+              if (frameVar.t) tPrev();
+              if (k < 0 && L !== seq) { L = seq; cams = seqCam; tag = svOk ? "s" : "f"; k = pick(seq, fi); }
+            } else if (sharp.L === L && (Math.abs(sharp.k - at) <= PREV_NEAR || (shown && shown.L === L && Math.abs(shown.k - at) <= 3))) {
+              // a small step: the preview (not at a jump's pace, nor while a jump asked for goes on), or the nearest frame
+              // that has come if it is no further;
+              // else the picture on screen stays (a preview a scroll has gone on from: while it is that close)
+              if (frameVar.t && aSpd <= PREV_FAST && performance.now() - jumpT > 4000) tPrev();
+              if (!th && (k < 0 || Math.abs(k - at) > PREV_NEAR)) {
+                if (shown && shown.th && shown.L === L && Math.abs(shown.k - at) <= 3 && !sized) skip = true;
+                else hold = sharp;
+              }
+            } else {
+              // a long way: (the frame wanted failed to load: the nearest that came, if close)
+              var rq = L[Math.max(0, Math.min(L.length - 1, Math.round(at)))];
+              if (!(rq && rq.st === 3 && k >= 0 && Math.abs(k - at) <= PREV_NEAR)) hold = sharp;
+            }
           }
-          if (k < 0 && L !== seq) { L = seq; cams = seqCam; tag = svOk ? "s" : "f"; k = pick(seq, fi); }
+          if (hold) {
+            // the canvas still shows it (not resized, no preview drawn since): nothing to draw; else it again
+            if (!sized && shown && !shown.th) skip = true;
+            else { L = hold.L; k = hold.k; cams = hold.cams; tag = hold.tag; }
+          }
+          if (!!hold !== (cv.dataset.hold === "1")) cv.dataset.hold = hold ? 1 : 0;
           if (vd && ifi >= 0 && p < S_POS && vd.readyState >= 2) {
             // the opening's video (autoplay): drawn as its frame would be, with the same crop (frames' aspect)
             var vk = Math.max(0, Math.min(iL.length - 1, Math.round(ifi))), vc = iFit(vk), vs = Math.max(W / IW, H / IH);
@@ -1106,21 +1150,24 @@
             cx.globalAlpha = 1; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
             cx.drawImage(vd, vx, vy, vw, vh);
             shown = { L: iL, k: vk, cams: iCam, ox: vx, oy: vy, w: vw, h: vh, gl: null };
-            self.seq = "i"; self.frame = vk; self.introReady = true; lastKey = "";
+            self.seq = "i"; self.frame = vk; self.introReady = true; lastKey = ""; sized = false;
+            sharp = { L: iL, k: vk, cams: iCam, tag: "i", img: iL[vk].st === 2 ? iL[vk].img : vd };
             cv.dataset.sequence = "i"; cv.dataset.frame = vk;
-          } else if (k >= 0) {
+          } else if (k >= 0 && !skip) {
             // a phone held upright: through the service lines the frame fills the top of the screen only (the building in
             // the upper part, the AI workspace on paper below it); it eases in over the overview and out at the day
             var band = L === seq && svOk && W / H < 0.8 ? ssr(S_POS + 0.3, S_POS + 0.9, p) * (1 - ssr(NS - 1.15, NS - 1, p)) : 0;
             var BH = H * (1 - 0.46 * band); // services.js keeps its workspace below this (0.54 of the screen)
             var fc = L === iL ? iFit(k) : L === upL ? uFit(k) : L === leadL ? lFit(k) : L === seq && svOk ? sFit(k, BH) : focus, key = tag + k + "|" + fc[0].toFixed(4) + "," + fc[1].toFixed(4) + "|" + band.toFixed(3);
             var gl = null, g0 = Math.floor(at), gt = at - g0;
-            if (!th && (L === dayL || L === upL) && !reduce && !band && gt > 0.01 && gt < 0.99 && g0 + 1 < L.length && L[g0].st === 2 && L[g0 + 1].st === 2) gl = glide(g0, L === upL);
+            if (!th && !hold && (L === dayL || L === upL) && !reduce && !band && gt > 0.01 && gt < 0.99 && g0 + 1 < L.length && L[g0].st === 2 && L[g0 + 1].st === 2) gl = glide(g0, L === upL);
             if (gl) key += "~" + g0 + "+" + gt.toFixed(3);
             if (th) key += "|t";
+            if (hold) key += "|h";
             // Route B: the film at rest (its place has not moved for a quarter of a second) on a frame with a still
+            // (not over a frame held through a jump: that one as it is)
             var restE = null, upPlus = false;
-            if (PL) {
+            if (PL && !hold) {
               var tnow = performance.now(), pdt = Math.min(0.1, (tnow - (plusT || tnow)) / 1000); plusT = tnow;
               if (Math.abs(at - lastAtP) > 0.01) { restT = tnow; lastAtP = at; }
               var restK = L === seq ? k : L === upL && k === 0 ? sn - 1 : -1, re = restK >= 0 ? PL.sv[restK] : null;
@@ -1141,7 +1188,7 @@
             };
             if (dirty || key !== lastKey) {
               // (sized as the frame itself, IW across, whichever version is drawn: the full frame, m/ or the preview)
-              var img = th || L[k].img, iw = IW, ih = IW * img.naturalHeight / img.naturalWidth, s = Math.max(W / iw, BH / ih), w = iw * s, h = ih * s;
+              var img = th || (hold ? hold.img : L[k].img), iw = IW, ih = IW * (img.naturalHeight || img.videoHeight || IH) / (img.naturalWidth || img.videoWidth || IW), s = Math.max(W / iw, BH / ih), w = iw * s, h = ih * s;
               var ox = (W - w) * fc[0], oy = band > 0 ? (BH - h) * fc[1] : (H - h) * fc[1];
               cx.globalAlpha = 1; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
               // the preview enlarged: softened by about a quarter of its own pixel, drawn a little larger so the edge stays full
@@ -1169,8 +1216,9 @@
                 cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
                 drawPlus(ox, oy, w, h, s);
               } else { draw(); drawPlus(ox, oy, w, h, s); }
-              shown = { L: L, k: k, cams: cams, ox: ox, oy: oy, w: w, h: h, gl: gl ? [g0, gt] : null };
-              self.seq = tag; self.frame = k; dirty = false; lastKey = key;
+              shown = { L: L, k: k, cams: cams, ox: ox, oy: oy, w: w, h: h, gl: gl ? [g0, gt] : null, th: !!th };
+              self.seq = tag; self.frame = k; dirty = false; lastKey = key; sized = false;
+              if (!th) sharp = hold || { L: L, k: gl && gt >= 0.5 ? g0 + 1 : k, cams: cams, tag: tag, img: gl ? L[gt >= 0.5 ? g0 + 1 : g0].img : img };
               cv.dataset.sequence = tag; cv.dataset.frame = k; cv.dataset.preview = th ? 1 : 0;
             }
           }
@@ -1288,6 +1336,11 @@
     // length. When the longest flight (development: the dive from the overview down to the street) cannot keep within
     // twice the average that way, it alone may go to HI_LONG.
     var PACE_LO = 0.7, PACE_HI = 2.2, PACE_HI_LONG = 3.6, LINE_SLOW = 1, SERVICE_MIN_VH = 5.75, paceInfo = null;
+    // The services' opening line (index.html #chHero, 從一塊地…) is held about twice as long as the camera's pace would
+    // give it: the stretch 4 -> 5 gets HERO_HOLD times its scroll, and the line's window takes the added part (data-from
+    // 4.175 .. data-to 4.91), while the positioning line's exit (fw-pos, out 4.075 .. 4.15) and the clear stretch before
+    // the development line keep about their old lengths in pixels
+    var HERO_HOLD = 1.6;
     function paceFit(L, play, base, lo, hi) {
       var sumL = 0, best = null;
       L.forEach(function (v) { sumL += v; });
@@ -1304,7 +1357,7 @@
       if (!storyOn || !story || !story.pace) return;
       var P = story.pace();
       if (P.some(function (e) { return !(e.L >= 0); })) {
-        var fallbackSeg = SEG0.map(function(v,g) { return g >= S_POS + 1 ? SERVICE_MIN_VH / (STEP * 1.09) : v; });
+        var fallbackSeg = SEG0.map(function(v,g) { return g >= S_POS + 1 ? SERVICE_MIN_VH / (STEP * 1.09) : g === S_POS ? v * HERO_HOLD : v; });
         setPace(fallbackSeg, upTail(0)); buildAnchors(); return;
       }
       var unit = STEP * 1.09 * innerHeight, sec = document.querySelector('main > section[data-s="' + NS + '"]');
@@ -1328,6 +1381,7 @@
         seg[g] = fit.u[g - FIRST];
         if (g >= S_POS + 1) seg[g] = Math.max(seg[g] * LINE_SLOW, SERVICE_MIN_VH / (STEP * 1.09));
       }
+      seg[S_POS] *= HERO_HOLD;
       var y0 = window.scrollY, p0 = first ? null : progress();
       setPace(seg, upTail(Math.max(0, fit.u[fit.u.length - 1] - base[base.length - 1])));
       paceInfo = { L: L, play: play, base: base, u: fit.u, seg: seg.slice(FIRST, NS - 1), lineSlow: LINE_SLOW, minimumServiceVH: SERVICE_MIN_VH, ratio: fit.r, ratioWithin22: r22, tail: TAIL, upApproachVH: story.up ? UP_APPROACH_VH : 0 };
@@ -1389,26 +1443,43 @@
     // frame down onto the site at an even camera speed (the camera's path, manifest intro.camera.frames), easing only as
     // it sets off and as it comes to rest over the lot; then, the camera still, the logo is drawn on the ground
     // (beats.top -> beats.name). "你好", "我們是" and AEC PRISM come and go on their beats meanwhile. It ends on station
-    // 3, the top of the page. While it plays, the page does not move: wheel, touch and keys are held (not skipped).
-    // Not replayed when the page comes back to the top; with reduced motion, a link to a section or a page opened
-    // further down, the page starts on station 3 (or wherever it is).
+    // 3, the top of the page. While it plays the page does not move; the first wheel, touch or key (or the 「略過」
+    // button) ends it at once on the logo shot (station 3) and the page is the visitor's from there. Played once a
+    // visit (sessionStorage): coming back to the page in the same tab starts on station 3. Not replayed when the page
+    // comes back to the top; with reduced motion, a link to a section or a page opened further down, the page starts on
+    // station 3 (or wherever it is).
     var AUTO_T = 9; // seconds (the intro's own split is in makeStory: introAuto)
-    var auto = !reduce && window.scrollY < 2 && location.hash.length < 2 ? 1 : 0; // 1 waiting for the frames, 2 playing, 0 done
+    var introSeen = false;
+    try { introSeen = sessionStorage.getItem("prism-intro-seen") === "1"; } catch (er) {}
+    var auto = !reduce && !introSeen && window.scrollY < 2 && location.hash.length < 2 ? 1 : 0; // 1 waiting for the frames, 2 playing, 0 done
     var autoT0 = 0, autoP = -PRE, autoLoad = performance.now();
     function autoEnd() {
       if (!auto) return;
       auto = 0; autoP = S_LOGO;
       document.body.classList.remove("auto-play");
     }
+    // skipped: the video goes, the film stands on the logo shot
+    function autoSkip(e) {
+      if (!auto) return;
+      if (e && e.type === "wheel" && e.cancelable) e.preventDefault();
+      if (vid) { vid.on = false; vidDrop(); vid = null; }
+      var ds0 = window.PRISM_STORY; if (ds0) ds0.introVideo = "skipped";
+      autoEnd();
+    }
     if (auto) {
       document.body.classList.add("auto-play");
-      // held while it plays: nothing scrolls and nothing skips
-      var hold = function (e) { if (auto && e.cancelable) e.preventDefault(); };
-      window.addEventListener("wheel", hold, { passive: false });
-      window.addEventListener("touchmove", hold, { passive: false });
+      try { sessionStorage.setItem("prism-intro-seen", "1"); } catch (er) {}
+      // the first wheel, touch or key ends it (the event itself does not scroll the page on past the logo shot)
+      window.addEventListener("wheel", autoSkip, { passive: false });
+      window.addEventListener("touchstart", autoSkip, { passive: true });
+      window.addEventListener("touchmove", function (e) { if (auto && e.cancelable) e.preventDefault(); }, { passive: false });
       window.addEventListener("keydown", function (e) {
-        if (auto && /^( |Spacebar|PageDown|PageUp|ArrowDown|ArrowUp|End|Home)$/.test(e.key) && !e.target.closest("input,textarea,select")) e.preventDefault();
+        if (!auto || /^(Shift|Control|Alt|Meta|CapsLock|OS)$/.test(e.key)) return;
+        if (/^( |Spacebar|PageDown|PageUp|ArrowDown|ArrowUp|End|Home)$/.test(e.key) && !e.target.closest("input,textarea,select")) e.preventDefault();
+        autoSkip(e);
       });
+      var skipB = document.getElementById("skip");
+      if (skipB) skipB.addEventListener("click", function () { autoSkip(); });
       // anything else that moves the page meanwhile (the scroll bar, the browser putting the page back) goes back up
       window.addEventListener("scroll", function () { if (auto && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" }); }, { passive: true });
     }
@@ -1737,7 +1808,7 @@
         // 3.1-5.0 s, AEC PRISM from 6.6 s, each gone before the next comes
         var W0 = w.classList.contains("fw-hello") ? [[1, 6, 19, 24], [-0.5, -0.25, 0.3, 0.5]]
           : w.classList.contains("fw-name") ? [[86, 93, 1e9, 1e9], [2.2, 2.6, 1e9, 1e9]]
-          : w.classList.contains("fw-pos") ? [null, [3.56, 3.78, 4.12, 4.24]]
+          : w.classList.contains("fw-pos") ? [null, [3.56, 3.78, 4.075, 4.15]]
           : [[29, 35, 64, 69], [0.7, 0.9, 1.3, 1.5]];
         var a, rise = 0;
         // 你好 / 我們是: in the middle of the screen, coming in from far away (small, faint), growing slowly towards the
@@ -1778,26 +1849,32 @@
       if (hintOn !== hint.classList.contains("on")) hint.classList.toggle("on", hintOn);
       if (hintT && hintT.textContent.indexOf("↓") >= 0) hintT.textContent = hintT.textContent.replace(/\s*↓\s*/g, "");
     };
-    // ---------- the sections after the film: one at a time ----------
-    // Each section (vision … contact, stations 10-15) is at least a screen tall with its content in the middle
-    // (story.css); its content is up only while the film is near its station: in (fading, rising) from 0.32 before it
-    // (or the section's data-in: TEAM waits for the earth, which has a long way to come),
-    // out from 0.2 after it, so between two sections there is a stretch with only the day playing, and nothing of the
-    // first one shows before 9.68 (after the last service frame and most of the way into VISION). A section taller
-    // than the screen stays up longer, by how much more of it there is to read. Near the top bar, content fades out
-    // under it (a mask on the content, not over the picture).
+    // ---------- the sections after the film: chapters on a fixed stage ----------
+    // The picture behind (the film, then the earth) holds; the sections' words never travel up the screen. Each section
+    // (vision … contact, stations 10-15) keeps its place in the scroll, but its content is held at one place on the screen
+    // (its top a little under the top bar, the same for every chapter) and is up only while the film is near its station:
+    // in from 0.26 before it (or the section's data-in less 0.06: TEAM waits for the earth, which has a long way to come),
+    // out from 0.26 after it, so between two chapters there is a stretch with only the picture. Coming in, its parts blur in
+    // where they stand, one after another (chapters.css .st-p: the overline, the headline line by line, the rest; TEAM's
+    // figures one by one; CONTACT's heading glyph by glyph; RESULTS' screenshots come in sideways); going, they blur out.
+    // Content taller than the screen is held at its top until it is read down to its end, and then at its end; near the
+    // top bar it fades out under it (a mask on the content, not over the picture). chapters.js does the parts and the
+    // overview's stage; it reads PRISM_STORY.stage.
     var posts = [].slice.call(document.querySelectorAll("main > section[data-s]")).map(function (sec) {
-      return { sec: sec, s: +sec.dataset.s, lead: +sec.dataset.in || 0.32, kids: [].filter.call(sec.children, function (c) { return !c.classList.contains("imm-bg"); }), a: -1, mk: "" };
+      return { sec: sec, s: +sec.dataset.s, lead: +sec.dataset.in || 0.32, kids: [].filter.call(sec.children, function (c) { return !c.classList.contains("imm-bg"); }), on: null, ty: 0 };
     });
+    if (posts.length) document.body.classList.add("st-on");
     var tbEl = document.querySelector(".topbar"), tbB = 64, tbT = -1e9;
     function postTick(p) {
       var vh = innerHeight, now = performance.now();
       if (now - tbT > 1000) { tbT = now; var tr = tbEl ? tbEl.getBoundingClientRect() : null; tbB = tr && tr.height ? tr.bottom : 64; }
       var fadeTop = Math.max(0, tbB - 30), fadeBot = fadeTop + 110;
+      // the stage: where every chapter's content begins, and the room under it
+      var T = Math.round(Math.max(fadeBot + 4, 0.17 * vh)), avail = vh - T - 24;
       posts.forEach(function (P, i) {
         var r = P.sec.getBoundingClientRect();
-        if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) {
-          if (P.a !== 0) { P.a = 0; P.kids.forEach(function (k) { k.style.opacity = "0"; k.style.visibility = "hidden"; }); }
+        if (r.bottom < -vh * 2 || r.top > vh * 3) {
+          if (P.on !== false) { P.on = false; P.sec.classList.remove("st-in"); }
           return;
         }
         // how many pixels of scroll one station is here, and how much taller than the middle of the screen the content is
@@ -1806,23 +1883,24 @@
           var nb = anchors[j + 1] ? anchors[j + 1][0] - anchors[j][0] : anchors[j][0] - anchors[j - 1][0];
           span = Math.max(1, (nb + (anchors[j][0] - anchors[j - 1][0])) / 2); break;
         }
-        P.kids.forEach(function (k) { ch = Math.max(ch, k.offsetHeight); });
+        // the content as one group, where it would stand without being held (its transform taken off)
+        var g0 = 1e9, g1 = -1e9;
+        P.kids.forEach(function (k) { var kr = k.getBoundingClientRect(); g0 = Math.min(g0, kr.top - P.ty); g1 = Math.max(g1, kr.bottom - P.ty); });
+        ch = Math.max(0, g1 - g0);
         var ext = Math.max(0, (ch - 0.62 * vh) / (2 * span)), last = i === posts.length - 1;
-        var ri = clamp01((p - (P.s - P.lead - ext)) / 0.12), ro = last ? 1 : 1 - clamp01((p - (P.s + 0.2 + ext)) / 0.12);
-        var a = Math.min(ri, ro); a = a * a * (3 - 2 * a);
-        var ty = (1 - (1 - Math.pow(1 - ri, 3))) * 14 - (1 - ro) * 8;
-        if (Math.abs(a - P.a) > 0.002 || a === 0 || a === 1) {
-          P.a = a;
-          P.kids.forEach(function (k) {
-            k.style.opacity = a >= 1 ? "" : a.toFixed(3);
-            k.style.visibility = a <= 0 ? "hidden" : "";
-            k.style.transform = Math.abs(ty) > 0.05 ? "translate3d(0," + ty.toFixed(2) + "px,0)" : "";
-          });
+        var on = p >= P.s - P.lead - ext + 0.06 && (last || p < P.s + 0.26 + ext);
+        if (on !== P.on) { P.on = on; P.sec.classList.toggle("st-in", on); }
+        // held: at the stage's top; taller than the room, it is read down (it moves only while its own place passes the
+        // stage) and then held at its end
+        var over = Math.max(0, ch - avail), d = Math.min(T, Math.max(g0, T - over)), ty = Math.round(d - g0);
+        if (ty !== P.ty) {
+          P.ty = ty;
+          P.kids.forEach(function (k) { k.style.transform = ty ? "translate3d(0," + ty + "px,0)" : ""; });
         }
         // under the top bar: the content fades out over about 110 px instead of running beneath the menu
         P.kids.forEach(function (k) {
           var kr = k.getBoundingClientRect(), m = "";
-          if (a > 0 && kr.top < fadeBot && kr.bottom > fadeTop) {
+          if (on && kr.top < fadeBot && kr.bottom > fadeTop) {
             var s0 = Math.round(fadeTop - kr.top), s1 = Math.round(fadeBot - kr.top);
             m = "linear-gradient(transparent " + s0 + "px,#000 " + s1 + "px)";
           }
@@ -1923,39 +2001,106 @@
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
     }, { threshold: 0.15 });
-    [].forEach.call(document.querySelectorAll(".mega,.imm-p,.steps3 article,.prin li,.names li,.people .person,.prow,.statement"), function (el) { el.classList.add("rv"); io.observe(el); });
+    // (not in the sections held on the stage: their words blur in where they stand, chapters.css)
+    [].forEach.call(document.querySelectorAll(".mega,.imm-p,.steps3 article,.prin li,.names li,.people .person,.prow,.statement"), function (el) {
+      if (document.body.classList.contains("st-on") && el.closest("main > section[data-s]")) return;
+      el.classList.add("rv"); io.observe(el);
+    });
   }
 
   // ---------- booking form ----------
-  // No form service: sending opens the visitor's own mail program with the message written out to the team's inbox.
-  // (To post to a form service instead, set BOOKING_ENDPOINT to one that forwards to the same address.)
-  var BOOKING_TO = "hello@aecprism.com", BOOKING_ENDPOINT = "";
+  // Sends to the team's inbox through FormSubmit's no-signup AJAX endpoint. The first message after publishing makes
+  // FormSubmit mail an activation link to that inbox, and nothing is delivered until someone clicks it.
+  // Only FormSubmit's "success" counts as sent. On any failure the visitor keeps what they typed and gets the address
+  // as a mail link (filled in with their message) and a copy button; the mail link is a way out, never reported as sent.
+  // A filled hidden _honey field is a bot: the message is dropped without a word.
+  // Topic hook: a link or button with data-topic="dev|design|build|ops|custom|other" that leads to #contact (or has no
+  // href) picks that topic in the form when clicked, e.g. <a class="btn" href="#contact" data-topic="dev">…</a>.
+  var BOOKING_TO = "hello@aecprism.com", BOOKING_ENDPOINT = "https://formsubmit.co/ajax/" + BOOKING_TO;
+  zh["f.sending"] = "傳送中…"; zh["f.ok2"] = "謝謝，我們收到你的訊息，兩個工作天內回覆。";
+  zh["f.fail"] = "訊息沒有送出，你填的內容都還在。請稍後再試，或直接寫信到 ";
+  zh["f.copy"] = "複製信箱"; zh["f.copied"] = "已複製";
+  zh["f.e.name"] = "請填寫姓名。"; zh["f.e.email0"] = "請填寫 Email。"; zh["f.e.email"] = "Email 格式不正確，例如 name@company.com。";
   var form = document.getElementById("bookingForm");
-  if (form) form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var en = lang === "en";
-    var st = document.getElementById("formStatus"), d = Object.fromEntries(new FormData(form).entries());
-    if (d.website) return; // honeypot
-    var okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || "");
-    if (!d.name || !okMail) { st.textContent = en ? window.PRISM_EN["f.bad"] : "請填寫姓名與正確的 Email。"; st.className = "status bad"; return; }
-    delete d.website;
-    var sel = form.querySelector("select[name=type]"), topic = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent.trim() : (d.type || "");
-    if (BOOKING_ENDPOINT) {
-      d.submittedAt = new Date().toISOString(); d.lang = lang; d.to = BOOKING_TO;
-      fetch(BOOKING_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
-        .then(function (r) { if (!r.ok) throw 0; st.textContent = en ? window.PRISM_EN["f.ok"] : "謝謝你，我們已收到預約。"; st.className = "status ok"; form.reset(); })
-        .catch(function () { st.textContent = en ? "Could not send. Please try again." : "送出失敗，請再試一次。"; st.className = "status bad"; });
-      return;
+  if (form) (function () {
+    var st = document.getElementById("formStatus"), btn = form.querySelector("button[type=submit]"), sel = form.querySelector("select[name=type]");
+    var errs = {}, state = "", sending = false, copied = false, NEED = ["name", "email"];
+    function val(n) { var el = form.elements[n]; return el ? String(el.value || "").trim() : ""; }
+    function check(n) {
+      var v = val(n);
+      if (n === "name") return v ? "" : "f.e.name";
+      return !v ? "f.e.email0" : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "" : "f.e.email";
     }
-    var subject = (en ? "AEC PRISM enquiry: " : "AEC PRISM 洽詢：") + topic + " / " + d.name;
-    var body = (en
-      ? ["Name: " + d.name, "Company: " + (d.company || ""), "Email: " + d.email, "Topic: " + topic, "", d.message || ""]
-      : ["姓名：" + d.name, "公司：" + (d.company || ""), "Email：" + d.email, "主題：" + topic, "", d.message || ""]).join("\r\n");
-    location.href = "mailto:" + BOOKING_TO + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-    st.textContent = en ? "Your mail program is opening with the message filled in. Send it there and it reaches us; or write to " + BOOKING_TO + "."
-                        : "已開啟你的郵件程式並填好內容，在那裡按下寄出就會送到我們；也可以直接寫信到 " + BOOKING_TO + "。";
-    st.className = "status ok";
-  });
+    function showErr(n) {
+      var el = form.elements[n], box = document.getElementById("bf-" + n + "-err"), k = errs[n];
+      if (!el || !box) return;
+      if (k) { el.setAttribute("aria-invalid", "true"); box.textContent = t(k); box.hidden = false; }
+      else { el.removeAttribute("aria-invalid"); box.textContent = ""; box.hidden = true; }
+    }
+    function topicOf(v, inZh) { var k = "f.tp." + v; return ((inZh ? zh[k] : t(k)) || v || "").trim(); }
+    function mailHref() {
+      var en = lang === "en", tp = topicOf(val("type"));
+      var body = (en
+        ? ["Name: " + val("name"), "Company: " + val("company"), "Email: " + val("email"), "Topic: " + tp, "Land parcel / address: " + val("lot"), "", val("message")]
+        : ["姓名：" + val("name"), "公司：" + val("company"), "Email：" + val("email"), "主題：" + tp, "地號／地址：" + val("lot"), "", val("message")]).join("\r\n");
+      return "mailto:" + BOOKING_TO + "?subject=" + encodeURIComponent((en ? "AEC PRISM enquiry: " : "AEC PRISM 網站詢問：") + tp) + "&body=" + encodeURIComponent(body);
+    }
+    function copyText(s) {
+      function old() {
+        var ta = document.createElement("textarea"), r = false; ta.value = s; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta); ta.select(); try { r = document.execCommand("copy"); } catch (e) {} ta.remove();
+        return r ? Promise.resolve() : Promise.reject();
+      }
+      return navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(s).catch(old) : old();
+    }
+    function showState() {
+      btn.disabled = sending; btn.textContent = t(sending ? "f.sending" : "f.send2");
+      form.setAttribute("aria-busy", sending ? "true" : "false");
+      st.className = "status" + (state === "ok" ? " ok" : state === "fail" ? " bad" : "");
+      st.textContent = state === "ok" ? t("f.ok2") : "";
+      if (state !== "fail") return;
+      var a = document.createElement("a"), cp = document.createElement("button");
+      a.href = mailHref(); a.textContent = BOOKING_TO;
+      cp.type = "button"; cp.className = "copymail"; cp.textContent = t(copied ? "f.copied" : "f.copy");
+      cp.addEventListener("click", function () { copyText(BOOKING_TO).then(function () { copied = true; cp.textContent = t("f.copied"); }, function () {}); });
+      st.append(t("f.fail"), a, lang === "en" ? ". " : "。", cp);
+    }
+    NEED.forEach(function (n) {
+      var el = form.elements[n];
+      if (el) el.addEventListener("input", function () { if (errs[n]) { errs[n] = check(n); showErr(n); } });
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (sending) return;
+      if (val("_honey")) { form.reset(); return; }
+      NEED.forEach(function (n) { errs[n] = check(n); showErr(n); });
+      var bad = NEED.filter(function (n) { return errs[n]; });
+      if (bad.length) { state = ""; showState(); form.elements[bad[0]].focus(); return; }
+      var tp = topicOf(val("type"), true), p = { "姓名": val("name"), "Email": val("email") };
+      if (val("company")) p["公司"] = val("company");
+      p["主題"] = tp;
+      if (val("lot")) p["地號"] = val("lot");
+      p["訊息"] = val("message") || "（未填）";
+      p["語言"] = lang === "en" ? "English" : "中文";
+      p._subject = "AEC PRISM 網站詢問：" + tp; p._template = "table"; p._replyto = val("email");
+      sending = true; state = ""; copied = false; showState();
+      fetch(BOOKING_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(p) })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || !(j.success === true || j.success === "true")) throw new Error(j.message || "HTTP " + r.status);
+          });
+        })
+        .then(function () { sending = false; state = "ok"; form.reset(); errs = {}; NEED.forEach(showErr); showState(); if (window.PRISM_onSent) window.PRISM_onSent(form); },
+              function () { sending = false; state = "fail"; showState(); });
+    });
+    // after the language switch has rewritten the page, put the form's own messages in the new language
+    if (langBtn) langBtn.addEventListener("click", function () { NEED.forEach(showErr); showState(); });
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("[data-topic]") : null, h = a && a.getAttribute("href");
+      if (!a || !sel || (h && !/#(contact|bookingForm)$/.test(h))) return;
+      for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === a.getAttribute("data-topic")) { sel.selectedIndex = i; break; }
+    }, true);
+  })();
 
   applyLang();
 })();

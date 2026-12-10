@@ -27,12 +27,13 @@
 .ovw-top{position:fixed;z-index:-1;display:block;max-width:none;pointer-events:none;opacity:var(--ovw-top,0)}
 .ovw-topwash{position:fixed;inset:0;z-index:-1;pointer-events:none;background:rgb(var(--paper-rgb));opacity:var(--ovw-topw,0)}
 .ovw-logo0{position:fixed;display:block;max-width:none;pointer-events:none;opacity:var(--ovw-logo0,0)}
-/* the board is held and moved with the left button (a phone moves it sideways; up and down stays the page's scroll).
+.ovw-logo0.off{display:none}
+/* the board is held and moved with the left button (a finger does not move it: it scrolls the page, overview.js).
    It goes with the stage; near the stage's top and bottom, while those are on the screen, the board fades out
    (overview.js: on the canvas, and on each chip's glass and pins, not by a mask, which would stop the glass blurring
    what is behind it), so there is no cut across the screen while the stage comes and goes.
    While it grows it does not take the pointer (.busy) */
-.ovw-scene{position:absolute;inset:0;perspective:1800px;perspective-origin:50% 45%;overflow:hidden;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.ovw-scene{position:absolute;inset:0;perspective:1800px;perspective-origin:50% 45%;overflow:hidden;cursor:grab;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .ovw-scene.busy{pointer-events:none}
 .ovw-scene.drag{cursor:grabbing}
 .ovw-scene.drag .ov-n{cursor:grabbing}
@@ -60,6 +61,21 @@
 .ovw-hd .kicker{margin:0 0 12px;color:var(--acc-text)}
 .ovw-title{margin:0;font:400 clamp(30px,3.6vw,60px)/1.15 var(--display);letter-spacing:.045em}
 html[lang=en] .ovw-title{letter-spacing:.005em}
+/* Once a phase or a role is chosen the title block steps aside (.deep, overview.js): the kicker and the title go (the
+   title stays for the section's name, out of sight), and the way back stays: the button one level up and the trail */
+.ovw-back{display:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0;padding:0 18px;border-radius:99px;font:inherit;font-size:15px;font-weight:500;letter-spacing:.06em;line-height:1;color:var(--ink);cursor:pointer;
+  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(13,27,61,.14),0 8px 22px rgba(13,27,61,.1);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ovw-back:hover{background:#fff}
+.ovw-back:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+html[lang=en] .ovw-back{letter-spacing:.02em}
+.ovw-hd.deep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:calc(100vw - 2 * clamp(18px,3.2vw,48px))}
+.ovw-hd.deep .ovw-back{display:inline-flex}
+.ovw-hd.deep .kicker{display:none}
+.ovw-hd.deep .ovw-title{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* (no patch of paper then: it would cover the board's top; the button has its own glass, the trail a halo) */
+.ovw-hd.deep::before{display:none}
+.ovw-hd.deep .ovw-crumb{margin:0;text-shadow:0 0 12px rgba(var(--paper-rgb),1),0 0 6px rgba(var(--paper-rgb),1),0 0 2px rgba(var(--paper-rgb),1)}
+.ovw-hd.deep .ovw-crumb button{min-height:44px}
 .ovw-crumb{display:flex;align-items:center;gap:8px;margin:14px 0 0;padding:0;list-style:none;font-size:13px;line-height:1;letter-spacing:.06em;color:var(--ui-dim);min-height:26px}
 .ovw-crumb button{border:0;background:none;padding:6px 0;font:inherit;letter-spacing:inherit;cursor:pointer;color:var(--ui-dim);border-bottom:1px solid transparent}
 .ovw-crumb button:hover{color:var(--ink);border-bottom-color:currentColor}
@@ -87,6 +103,11 @@ html[lang=en] .ovw-title{letter-spacing:.005em}
    shadow, lit as the film is, the sun in the east), its marking laid over it in the page's type (so the language can
    change). The script sets where and how large, in board units. */
 .ov-n{position:absolute;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* (a little room round each chip that still counts as the chip, about 12 px on the screen at any zoom: --ovz is the
+   view's zoom, overview.js aim(); a click just beside a chip is not a click on the board) */
+.ov-n::before{content:"";position:absolute;inset:calc(-12px / var(--ovz,1))}
+/* (AEC PRISM's own chip is not a place to go: a click on it is a click on the board, one level up) */
+.ov-n.root{pointer-events:none}
 .ov-n:focus-visible{outline:none}
 .ov-n img.ov-pkg{position:absolute;display:block;margin:0;max-width:none;pointer-events:none}
 .ov-n.root img.ov-pkg{left:-50px;top:-50px;width:720px;height:720px}
@@ -106,6 +127,15 @@ html[lang=en] .ovw-title{letter-spacing:.005em}
 .ov-n.phase small{color:rgba(226,229,232,.74);text-shadow:0 -1px 0 rgba(0,0,0,.28)}
 .ov-n.role .ov-lb{font-size:34px;letter-spacing:.06em}
 .ov-n.role small{margin-top:6px;font-size:13px}
+/* the names never under 13 px on the screen, the counts never under 12 px, however far out the view is (--ovz, the
+   view's zoom: a size in board units shows at that size times the zoom); on the first view the counts wait */
+.ovw-world .ov-n .ov-lb{font-size:max(60px,calc(13px / var(--ovz,1)))}
+.ovw-world .ov-n.role .ov-lb{font-size:max(34px,calc(13px / var(--ovz,1)))}
+.ovw-world .ov-n small{font-size:max(17px,calc(12px / var(--ovz,1)))}
+.ovw-world .ov-n.role small{font-size:max(13px,calc(12px / var(--ovz,1)))}
+html[lang=en] .ovw-world .ov-n .ov-lb{font-size:max(52px,calc(13px / var(--ovz,1)))}
+html[lang=en] .ovw-world .ov-n.role .ov-lb{font-size:max(24px,calc(13px / var(--ovz,1)))}
+.ovw-scene.top .ov-n small{visibility:hidden}
 /* pointed at or chosen: the rim in full and a faint light round the package */
 .ov-n.phase:hover .ov-f,.ov-n.role:hover .ov-f,.ov-n.phase:focus-visible .ov-f,.ov-n.role:focus-visible .ov-f,.ov-n.phase.cur .ov-f,.ov-n.role.cur .ov-f{
   box-shadow:inset 0 0 0 3px rgb(var(--c)),0 0 0 3px rgba(var(--c),.28),0 0 36px rgba(var(--c),.32)}
@@ -155,10 +185,15 @@ html[lang=en] .ov-n small{letter-spacing:.08em}
 .ovw-sheet li span:nth-child(3){color:var(--acc-text)}.ovw-sheet li span:nth-child(3)::before{background:var(--acc);box-shadow:0 0 8px var(--acc)}.ovw-sheet li span:nth-child(3) i{color:var(--acc-text)}
 .ovw-sheet button{position:absolute;right:14px;top:12px;border:0;background:none;font-size:22px;line-height:1;padding:6px;cursor:pointer;color:var(--ui-dim)}
 
+/* (a wider screen too narrow for a role's rows of work on the board has the sheet too, not the whole width) */
+@media (min-width:760px){
+  .ovw-sheet{left:50%;right:auto;width:min(640px,100%);transform:translate(-50%,105%)}
+  .ovw-sheet.on{transform:translateX(-50%)}
+}
 @media (max-width:759px){
   .ovw-hd{top:74px}
   .ovw-hd::before{width:150vw;height:340px;left:-40vw;top:-130px}
-  .ovw-title{font-size:26px}.ovw-hd .kicker{margin-bottom:8px;font-size:10px}
+  .ovw-title{font-size:26px}.ovw-hd .kicker{margin-bottom:8px;font-size:12px}
   .ovw-crumb{margin-top:8px;font-size:12px;gap:6px}
   .ovw-hint{left:0;right:0;text-align:center;font-size:12px}
   .ovw-mini,.ovw-legend{display:none}

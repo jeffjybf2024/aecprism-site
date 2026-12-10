@@ -35,7 +35,9 @@
     if (busy) raf = requestAnimationFrame(frame);
     else { raf = 0; state = 2; row.classList.add("is-live"); }
   }
-  function play() { state = 1; t0 = performance.now(); raf = requestAnimationFrame(frame); }
+  // (on the fixed stage the row blurs in after the heading, at its --std (chapters.js): the dials start with it)
+  function lag() { var d = parseFloat(getComputedStyle(row).getPropertyValue("--std")); return d > 0 ? d * 1000 : 0; }
+  function play() { state = 1; t0 = performance.now() + (staged ? lag() : 0); raf = requestAnimationFrame(frame); }
   function reset() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0; state = 0; row.classList.remove("is-live");
@@ -45,9 +47,12 @@
   // main.js fades each section's content in and out by the film's station (inline opacity and visibility on the
   // section's children), so being in the viewport is not enough: draw once the content is really showing, and go
   // back to zero only when it is fully away, so nothing unwinds in front of the reader
-  var sec = row.closest("section"), kid = row;
+  // On the fixed stage (main.js postTick, body.st-on) the content is held in place and is up while the section has
+  // .st-in: the dials draw when it comes in and go back to zero when it has gone
+  var sec = row.closest("section"), kid = row, staged = document.body.classList.contains("st-on");
   while (sec && kid.parentNode && kid.parentNode !== sec) kid = kid.parentNode;
   function showing() {
+    if (staged) return sec.classList.contains("st-in") ? 1 : 0;
     if (kid.style.visibility === "hidden") return 0;
     var o = kid.style.opacity;
     return o === "" ? 1 : +o;
@@ -55,6 +60,7 @@
   var near = false, away = true;
   function check() {
     var o = showing();
+    if (staged) { if (state === 0) { if (o) play(); } else if (!o) reset(); return; }
     if (state === 0) { if (near && o > 0.3) play(); }
     else if (away || o === 0) reset();
   }
@@ -64,5 +70,6 @@
     near = e.isIntersecting && e.intersectionRatio >= 0.3; away = !e.isIntersecting;
     check();
   }, { threshold: [0, 0.3] }).observe(row);
-  if (kid !== row) new MutationObserver(check).observe(kid, { attributes: true, attributeFilter: ["style"] });
+  if (staged) new MutationObserver(check).observe(sec, { attributes: true, attributeFilter: ["class"] });
+  else if (kid !== row) new MutationObserver(check).observe(kid, { attributes: true, attributeFilter: ["style"] });
 })();

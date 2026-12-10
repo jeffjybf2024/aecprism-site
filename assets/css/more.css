@@ -3,8 +3,11 @@
 /* both new sections float over the scene like the results; the fixed veil shades them (data-dim) */
 .metrics,.whynow{position:relative;isolation:isolate;color:var(--ui-fg);background:var(--ui-bg-solid)}
 body.veil-on .metrics,body.veil-on .whynow{background:transparent}
-.metrics .kicker,.whynow .kicker{color:var(--ui-accent)}
+/* small type in amber uses the darker accent text colour (#f0a64a as text is about 1.9:1 on paper) */
+.metrics .kicker,.whynow .kicker{color:var(--ui-accent-text,#93550b)}
 .metrics .imm-p,.whynow .imm-p{color:var(--ui-dim)}
+/* the demo's disclaimer under the screenshots of the results */
+.shots-note{margin:16px 0 0;max-width:40em;font-size:12.5px;line-height:1.6;color:#4f5877}
 
 /* metrics */
 .metrics{padding:120px 0 130px}

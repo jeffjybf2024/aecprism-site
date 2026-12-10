@@ -24,6 +24,8 @@ html body :is(#team,#contact) .imm-bg{display:none}
 html body :is(#team,#contact)::after{background:none}
 html body :is(#team,#contact) .kicker{color:var(--acc)}
 html body :is(#team,#contact) .mega{color:#fff}
+/* the team heading breaks only after 「三地」 (the <br> in index.html), never inside 三地 or 團隊 */
+html:not([lang^="en"]) body #team .mega{word-break:keep-all}
 html body :is(#team,#contact) :is(.imm-p,.facts span,.howflow span){color:#cdd7ee}
 html body.veil-on :is(#team,#contact) :is(p,li,small,label,.tt-n,.mx li>span,.kicker),html body :is(#team,#contact) :is(p,li,label,.kicker){
   text-shadow:0 0 16px rgba(2,4,11,.9),0 0 5px rgba(2,4,11,.8)}
@@ -34,7 +36,9 @@ html body #contact .howflow li::before{color:var(--acc)}
 html body #contact .howflow b{color:#fff}
 html body #contact .glass{background:rgba(6,10,22,.5);border-color:rgba(255,255,255,.16);color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.35)}
 html body #contact .glass label{color:#e8eefb;text-shadow:none}
-html body #contact .glass :is(input,select,textarea){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24);color:#fff}
+html body #contact .glass :is(input,select,textarea){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.45);color:#fff}
+html body #contact .glass [aria-invalid="true"]{border-color:#ffb4ab}
+html body #contact .glass .ferr{color:#ffb4ab;text-shadow:none}
 html body #contact .glass select option{color:#0d1b3d}
 html body #contact .glass .status.ok{color:#8be0b0}
 html body #contact .glass .status.bad{color:#ffb4ab}

@@ -4,7 +4,14 @@
 Object.assign(window.PRISM_EN, {
   "svc.k": "SERVICES",
   "ov.h": "Services overview", "ov.l1": "What has to be done", "ov.l2": "How AI helps", "ov.l3": "What you get",
-  "svc.o.h": "From a plot of land to a building that runs every day",
+  "svc.o.h": "From a plot of land<br>to a building that runs every day",
+  // the chapters (chapters.js): the rail, the development chapter's block (its question set on two lines), the callouts
+  // on the lots, the workspace's pause, the opening's skip
+  "ch.rail": "Chapters", "ch.n.ov": "Overview", "ch.n.vision": "Vision", "ch.n.results": "Results", "ch.n.impact": "Impact",
+  "ch.n.why": "Why now", "ch.n.team": "Team", "ch.n.contact": "Contact",
+  "ch.lot": "Candidate site {x}", "ch.demo": "Demo screen",
+  "svc.pause": "Pause the next request",
+  "skip": "Skip",
   "svc.o.p": "At every stage, your team makes the decisions. We take care of the data they need.",
   "svc.for": "For",
   "svc.you": "Your team",

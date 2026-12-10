@@ -12,6 +12,6 @@ Object.assign(window.PRISM_EN, {
   "ap1.s": "Tell us where the project is stuck.", "ap2.s": "Built on your real cases, adjusted as we go.", "ap3.s": "Results, the reasoning and usable documents in your hands. We work remotely.",
   "wn.k": "WHY NOW", "wn.h": "Why now?",
   "wn.p1": "AI is improving month by month. The drawings, models and documents the building industry has built up over years can finally be searched, compared and used.",
-  "wn.p2": "Not traditional BIM. Start now, and your team turns information into the basis for decisions a step ahead of everyone else.",
+  "wn.p2": "Start now, and your team is a step ahead of everyone else.",
   "wn.cta": "Start a conversation →"
 });

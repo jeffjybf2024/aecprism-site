@@ -2,7 +2,7 @@
 Object.assign(window.PRISM_EN, {
   "nav.services": "Services", "nav.booking": "Start a conversation", "nav.results": "Results",
   "fs.enter": "Full screen", "fs.exit": "Exit full screen",
-  "u.item": " items", "p.cta": "Talk to us →", "p.k": "RESULTS", "p.h": "Services we already offer.", "rs1.c": "Site finding", "rs2.c": "Amenity analysis report", "rs3.c": "Zoning review report", "rs4.c": "Environmental analysis report", "rs5.c": "Market analysis report",
+  "u.item": " items", "p.cta": "Talk to us →", "p.k": "RESULTS", "p.h": "Services you can use today.", "rs1.c": "Site finding", "rs2.c": "3D evaluation report", "rs3.c": "Wind analysis", "rs4.c": "Site comparison",
   "k1": "AI ARCHITECTURE CONSULTANCY", "k2": "AI SITE EVALUATION", "k3": "SITE", "k4": "CUSTOM", "k5": "AI-ASSISTED DESIGN",
   "k6": "MASSING", "k7": "ENVIRONMENTAL PERFORMANCE", "k8": "ENVIRONMENTAL PERFORMANCE", "k9": "BIM INFORMATION MANAGEMENT",
   "k10": "CUSTOM AI TOOLS", "k11": "SMART BUILDING OPERATIONS", "k12": "START A CONVERSATION",
@@ -38,7 +38,7 @@ Object.assign(window.PRISM_EN, {
   "f12.p": "Tell us about your site or project. We will first confirm what you need and what is feasible.",
   "f12.b1": "Start a conversation →", "f12.b2": "See results",
   "d9.h": "Rule check", "d9.a": "Built-in rules", "d9.b": "Standard", "d9.c": "Output",
-  "m.k": "VISION", "m.v": "Building information,<br>made the basis for decisions.", "m.vp": "The building industry holds a great deal of information, yet most of it stays in files. AEC PRISM sets out to make that information searchable, checkable and usable, so it supports everyday decisions.", "m.h1": "We do not sell off-the-shelf software.", "m.h2": "We build AI architecture applications around your project.",
+  "m.k": "VISION", "m.v": "AI architecture applications,<br>built around your project.", "m.vp": "The building industry holds a great deal of information, yet most of it stays in files. We work on your real cases and adjust as we go, so that information becomes searchable, checkable and usable.", "m.h1": "We do not sell off-the-shelf software.", "m.h2": "Results, the reasoning and usable documents in your hands.",
   "m.p": "From land and design to analysis and information management, we work as consultants alongside your team: turning judgement into process, and process into tools.",
   "s.k": "SERVICES", "s.h1": "AI architecture applications, ", "s.h2": "built around your project.",
   "sv1.d": "From site finding and regulation review to feasibility, a land evaluation process built around your criteria.",
@@ -63,7 +63,16 @@ Object.assign(window.PRISM_EN, {
   "ct.k": "START A CONVERSATION", "ct.h": "Start a conversation.",
   "ct.p": "Start with a single question. We confirm what you need first, then explain what can be done.",
   "f.type": "Topic", "ty1": "Land evaluation and strategy", "ty2": "Planning and design", "ty3": "Environmental performance",
-  "ty4": "BIM information management", "ty5": "Custom AI Workflows", "f.send2": "Send"
+  "ty4": "BIM information management", "ty5": "Custom AI Workflows", "f.send2": "Send",
+  // contact form (main.js, booking form)
+  "f.req": " (required)", "f.lot": "Land parcel no. / address (optional)",
+  "f.tp.dev": "Development", "f.tp.design": "Design", "f.tp.build": "Construction", "f.tp.ops": "Operations",
+  "f.tp.custom": "Custom AI workflows", "f.tp.other": "Other",
+  "f.privacy": "We use these details only to reply to your enquiry.",
+  "f.sending": "Sending…", "f.ok2": "Thank you. We have your message and will reply within two working days.",
+  "f.fail": "Your message could not be sent. What you typed is still here: try again in a moment, or write to us at ",
+  "f.copy": "Copy address", "f.copied": "Copied",
+  "f.e.name": "Please enter your name.", "f.e.email0": "Please enter your email.", "f.e.email": "Enter an email like name@company.com."
 });
 window.PRISM_CH_LABELS = {
   zh: ["01 · 顧問", "02 · 找地", "03 · 基地", "04 · 客製", "05 · 規劃設計", "06 · 蓋樓", "07 · 日照", "08 · 風場", "09 · 資訊管理", "10 · 客製工具", "11 · 營運", "12 · 開始對話"],

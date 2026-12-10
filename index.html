@@ -9,12 +9,13 @@
 <link rel="icon" href="assets/img/logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=47">
+<link rel="stylesheet" href="assets/css/style.css?v=49">
 <link rel="stylesheet" href="assets/css/story.css?v=16">
-<link rel="stylesheet" href="assets/css/services.css?v=10">
-<link rel="stylesheet" href="assets/css/more.css?v=8">
-<link rel="stylesheet" href="assets/css/overview.css?v=8">
-<link rel="stylesheet" href="assets/css/earth.css?v=10">
+<link rel="stylesheet" href="assets/css/services.css?v=11">
+<link rel="stylesheet" href="assets/css/more.css?v=10">
+<link rel="stylesheet" href="assets/css/overview.css?v=9">
+<link rel="stylesheet" href="assets/css/earth.css?v=12">
+<link rel="stylesheet" href="assets/css/chapters.css?v=1">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><canvas class="gl" id="gl"></canvas><canvas class="gl" id="gl3"></canvas><div class="veil" id="veil"><i class="vf"></i><i class="vl"></i><i class="vs"></i></div><div class="mlabels" id="mlabels"></div><div class="floortip mono" id="floorTip"></div><div class="earth-host" id="earthHost"></div></div>
@@ -30,6 +31,28 @@
   </nav>
 </header>
 
+<!-- the chapter rail (assets/js/chapters.js): the chapter on screen and a way to each, from the services to contact (the
+     sections after the film are named by their own overlines). On phones a 2px bar under the top bar instead. The
+     counter shows the chapter's number only -->
+<nav class="chr" id="chr" aria-label="章節" hidden>
+  <span class="chr-lbl" data-i18n="ch.rail" hidden>章節</span>
+  <p class="chr-n mono" aria-hidden="true"><span class="odo"></span><span class="chr-of">/ 11</span></p>
+  <ol>
+    <li><button type="button" data-go="dev"><span data-i18n="svc.dev.n">開發</span></button></li>
+    <li><button type="button" data-go="design"><span data-i18n="svc.design.n">設計</span></button></li>
+    <li><button type="button" data-go="build"><span data-i18n="svc.build.n">營造</span></button></li>
+    <li><button type="button" data-go="ops"><span data-i18n="svc.ops.n">營運</span></button></li>
+    <li><button type="button" data-go="overview"><span data-i18n="ch.n.ov">總覽</span></button></li>
+    <li><button type="button" data-go="vision"><span data-i18n="ch.n.vision">願景</span></button></li>
+    <li><button type="button" data-go="results"><span data-i18n="ch.n.results">成果</span></button></li>
+    <li><button type="button" data-go="impact"><span data-i18n="ch.n.impact">效益</span></button></li>
+    <li><button type="button" data-go="why"><span data-i18n="ch.n.why">為什麼是現在</span></button></li>
+    <li><button type="button" data-go="team"><span data-i18n="ch.n.team">團隊</span></button></li>
+    <li><button type="button" data-go="contact"><span data-i18n="ch.n.contact">聯絡</span></button></li>
+  </ol>
+</nav>
+<div class="chr-bar" id="chrBar" aria-hidden="true"><i></i></div>
+
 <!-- ============ CINEMATIC SCROLL ============ -->
 <main id="top">
 <section class="film" id="film">
@@ -40,7 +63,8 @@
 
     <!-- opening (plays by itself): the words hang in the air and the camera flies through them -->
     <div class="fly" id="fly">
-      <div class="fw fw-hello" data-s="0"><h1 class="fw-h" data-i18n="fw1">你好，</h1></div>
+      <!-- (the page's h1 is the promise in the services' first chapter block, #chHero; the greeting is a plain line) -->
+      <div class="fw fw-hello" data-s="0"><p class="fw-h" data-i18n="fw1">你好，</p></div>
       <div class="fw" data-s="1"><p class="fw-h" data-i18n="fw2">我們是</p></div>
       <div class="fw fw-name" data-from="2" data-s="3">
         <img class="fw-word" src="assets/img/logo-word.png" alt="AEC PRISM" width="1077" height="89">
@@ -48,8 +72,8 @@
       </div>
       <!-- positioning: over the first realistic frame, before the services -->
       <div class="fw fw-pos" data-s="4">
-        <h2 class="fw-h" data-i18n="pos.h">我們不做傳統 BIM。</h2>
-        <p class="fw-sub" data-i18n="pos.p">讓資訊直接成為決策依據。</p>
+        <h2 class="fw-h" data-i18n="pos.h">我們不做傳統 BIM</h2>
+        <p class="fw-sub" data-i18n="pos.p">讓資訊直接成為決策依據</p>
       </div>
     </div>
 
@@ -60,22 +84,31 @@
          on a canvas over the left (a scan band, a faint grid, data points, a leader from the log to the object, corner
          brackets on "you receive"); a small guide on the far left jumps between the lines. -->
     <div class="svc" id="svc">
-      <div class="svo" data-line="overview" aria-hidden="true">
-        <p class="svc-k mono" data-i18n="svc.k">SERVICES</p>
-        <h2 class="svo-h" data-i18n="svc.o.h">從一塊地，<br>到一棟每天在運轉的建築</h2>
-        <p class="svo-p" data-i18n="svc.o.p">在每個階段，你的團隊做決定，我們把需要的資料處理好。</p>
-      </div>
       <canvas class="svo-fg" aria-hidden="true"></canvas>
       <canvas class="svc-fx" aria-hidden="true"></canvas>
-      <div class="svs-tags" aria-hidden="true"></div>
+      <!-- chapters (assets/js/chapters.js, chapters.css): the background holds its scroll, the words appear in place.
+           Each block .chb is up while the film's place (PRISM_STORY.p) is within [data-from, data-to): it blurs in where
+           it stands (no rise) and blurs out before the next comes; between blocks the camera travels with no text. All
+           blocks keep one place and one size: overline, a two-line headline (one line each <br>, blurred in line by
+           line), a paragraph. The scrim (.chs) is up with them. The service lines' columns come in place too
+           (services.js, chapters.css): their heads blur in, their panels come in sideways. -->
+      <div class="chs" aria-hidden="true"></div>
+      <div class="chb chb-st" id="chHero" data-from="4.175" data-to="4.91" aria-hidden="true">
+        <p class="chb-k mono" data-i18n="svc.k">SERVICES</p>
+        <h1 class="chb-h" data-i18n="svc.o.h">從一塊地，<br>到一棟每天<wbr>在運轉的建築</h1>
+        <p class="chb-p" data-i18n="svc.o.p">在每個階段，你的團隊做決定，我們把需要的資料處理好。</p>
+      </div>
+      <!-- the candidate lots' callouts (services.js) -->
+      <div class="chc" aria-hidden="true"></div>
       <!-- words the workspace puts together itself ({n} a number of members, {r} a rank, {s} a score) -->
-      <div class="svc-tx" hidden><span data-k="idle" data-i18n="svc.st.idle">待命</span><span data-k="run" data-i18n="svc.st.run">分析中</span><span data-k="done" data-i18n="svc.st.done">完成</span><span data-k="rank" data-i18n="svc.rank">第 {r} 名 · 評分 {s}</span><span data-k="open" data-i18n="svc.more">看這條服務線</span><span data-k="write" data-i18n="svc.st.write">整理回覆</span><span data-k="call" data-i18n="svc.call">啟動了 {n} 個 AI 成員</span><span data-k="pts" data-i18n="svc.a.pts">重點發現</span><span data-k="rec" data-i18n="svc.a.rec">建議</span><span data-k="reply" data-i18n="svc.a.reply">AI 的回覆</span><span data-k="rankr" data-i18n="svc.rank.r">第 {r} 名</span></div>
+      <div class="svc-tx" hidden><span data-k="idle" data-i18n="svc.st.idle">待命</span><span data-k="run" data-i18n="svc.st.run">分析中</span><span data-k="done" data-i18n="svc.st.done">完成</span><span data-k="rank" data-i18n="svc.rank">第 {r} 名 · 評分 {s}</span><span data-k="open" data-i18n="svc.more">看這條服務線</span><span data-k="write" data-i18n="svc.st.write">整理回覆</span><span data-k="call" data-i18n="svc.call">啟動了 {n} 個 AI 成員</span><span data-k="pts" data-i18n="svc.a.pts">重點發現</span><span data-k="rec" data-i18n="svc.a.rec">建議</span><span data-k="reply" data-i18n="svc.a.reply">AI 的回覆</span><span data-k="rankr" data-i18n="svc.rank.r">第 {r} 名</span><span data-k="lot" data-i18n="ch.lot">候選地 {x}</span><span data-k="demo" data-i18n="ch.demo">示範畫面</span></div>
 
       <!-- each line's workspace plays by itself once the line is on screen: the request is typed into the dark bubble, the AI
            team members it takes start one by one (spinning, then ticked), the answer streams into the panel under them
            (assets/js/services-data.js: a conclusion, findings, a small table, a recommendation), then the documents. The
            panel keeps one height and scrolls inside; after a pause the next of the three requests plays. The scroll only
            moves the camera. -->
+    <!-- (the next request comes by itself after 20 s, until the visitor touches the panel or pauses it) -->
     <article class="svl" data-line="dev" aria-hidden="true">
       <div class="svw">
         <!-- six requests (more than three: "another request" opens a list of them); each request has its own team, answer
@@ -84,7 +117,7 @@
         <div class="svw-hd"><p class="svw-k mono"><span data-i18n="svc.dev.n">開發</span><span>· SERVICES</span></p></div>
         <h3 class="svw-q" data-i18n="svc.dev.q">這塊地買不買？蓋什麼最賺？</h3>
         <p class="svw-for"><small class="mono" data-i18n="svc.for">對象</small><span data-i18n="svc.dev.for">建商開發部</span></p>
-        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／6</small></button></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
+        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><span class="svw-pill"><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／6</small></button><button class="svw-pause" type="button" tabindex="-1" aria-pressed="false"><i aria-hidden="true"></i><span class="vh" data-i18n="svc.pause">暫停自動換題</span></button></span></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
           <span class="svw-asks" hidden><span data-i18n="svc.dev.ask1">全台北最值得開發的地，前三名在哪？</span><span data-i18n="svc.dev.ask2">這塊地法規上能蓋多少？周邊環境怎麼樣？</span><span data-i18n="svc.dev.ask3">這塊地蓋幾樓最划算？外牆怎麼做，才能多賣又省電？</span><span data-i18n="svc.dev.ask4">這案蓋完，到底能賺多少？最多能出價多少？</span><span data-i18n="svc.dev.ask5">結論先講：這塊地買不買？做份報告給老闆看</span><span data-i18n="svc.dev.ask6">還沒在賣的地，哪些最有機會都更、適合蓋給長輩住？</span></span></div>
         <div class="svw-ai">
           <p class="svw-ai-k mono"><b>AEC PRISM</b><span class="svw-call"></span><span class="svw-st"></span></p>
@@ -188,6 +221,8 @@
     </article>
     </div>
     <div class="hint mono" id="hint" aria-hidden="true"><span data-i18n="hint">向下捲動</span><i class="hint-line"></i></div>
+    <!-- while the opening plays by itself: skip to the logo (a wheel, a touch or a key does the same; main.js) -->
+    <button class="skip" id="skip" type="button"><span data-i18n="skip">略過</span><i aria-hidden="true">›</i></button>
   </div>
 
   <!-- a service line opened up: the storyboard plays on top (later the client's MP4), its five steps below -->
@@ -270,6 +305,7 @@
     <header class="ovw-hd">
       <p class="kicker mono">SERVICES</p>
       <h2 class="ovw-title" id="ovwTitle" data-i18n="ov.h">服務總覽</h2>
+      <button type="button" class="ovw-back" id="ovwBack">← 上一層</button>
       <ol class="ovw-crumb" id="ovwCrumb"></ol>
     </header>
     <canvas class="ovw-mini" id="ovwMini" width="372" height="236" aria-hidden="true"></canvas>
@@ -286,9 +322,11 @@
   <div class="imm-bg" style="background-image:url(assets/frames/bg-skyline.jpg)"></div>
   <div class="wrap wide imm-in">
     <p class="kicker mono" data-i18n="m.k">VISION</p>
-    <h2 class="mega" data-i18n="m.v">讓建築資訊，<br>成為決策的依據。</h2>
-    <p class="imm-p" data-i18n="m.vp">建築產業累積了大量資訊，但多數仍停留在檔案中。AEC PRISM 的目標，是讓這些資訊能被查詢、檢核與使用，成為日常決策的依據。</p>
-    <p class="m-sub"><span data-i18n="m.h1">我們不賣現成的軟體。</span><em data-i18n="m.h2">我們為你的專案，客製 AI 建築應用。</em></p>
+    <!-- the claim "information as the basis for decisions" is made once, by the positioning line (pos.p); VISION says what
+         we do, in words the page already uses (the contact section's "how we work") -->
+    <h2 class="mega" data-i18n="m.v">為你的專案，<br>客製 AI 建築應用。</h2>
+    <p class="imm-p" data-i18n="m.vp">建築產業累積了大量資訊，但多數仍停留在檔案中。我們用你的真實案例，邊做邊調整，讓這些資訊能被查詢、檢核與使用。</p>
+    <p class="m-sub"><span data-i18n="m.h1">我們不賣現成的軟體。</span><em data-i18n="m.h2">結果、依據與可用的文件，交到你手上。</em></p>
   </div>
 </section>
 
@@ -296,18 +334,21 @@
 <section class="showcase" id="platforms" data-dim="1.05" data-s="11">
   <div class="wrap wide">
     <p class="kicker mono" data-i18n="p.k">RESULTS</p>
-    <h2 class="huge" data-i18n="p.h">這些已經有的服務。</h2>
-    <div class="chipbar"><div class="chiprow" id="chiprow"><!-- 潛力尋地 is set aside until a new screenshot with the base map: <button class="chip" type="button" data-i18n="rs1.c">潛力尋地</button> --><button class="chip on" type="button" data-slide="0" data-i18n="rs2.c">機能分析報告</button><button class="chip" type="button" data-slide="1" data-i18n="rs3.c">法規檢討報告</button><button class="chip" type="button" data-slide="2" data-i18n="rs4.c">環境分析報告</button><button class="chip" type="button" data-slide="3" data-i18n="rs5.c">市場分析報告</button></div><a class="btn ghost" href="#contact" data-i18n="p.cta">聊聊你的需求 →</a></div>
+    <h2 class="huge" data-i18n="p.h">這些服務，今天就能用。</h2>
+    <!-- each chip names what its screenshot shows. The screenshots are the demo recording with the scores and the mouse
+         pointer painted out (the website shows no scores); the disclaimer goes under them, as everywhere the demo shows -->
+    <div class="chipbar"><div class="chiprow" id="chiprow"><button class="chip on" type="button" data-slide="0" data-i18n="rs1.c">潛力尋地</button><button class="chip" type="button" data-slide="1" data-i18n="rs2.c">3D 評估報告</button><button class="chip" type="button" data-slide="2" data-i18n="rs3.c">風場分析</button><button class="chip" type="button" data-slide="3" data-i18n="rs4.c">候選地比較</button></div><a class="btn ghost" href="#contact" data-i18n="p.cta">聊聊你的需求 →</a></div>
   </div>
   <div class="carousel" id="carousel">
     <div class="track" id="track">
-      <!-- set aside until it is shot again with the base map loaded: <figure class="slide"><img src="assets/shots/land-2.jpg" alt="潛力尋地：依分數排出全市前三名"></figure> -->
-      <figure class="slide on" data-i="0"><img src="assets/shots/land-1.jpg" alt="機能分析：在 3D 城市地圖上檢視周邊機能" loading="eager"></figure>
-      <figure class="slide" data-i="1"><img src="assets/shots/land-4.jpg" alt="法規檢討：3D 互動式量體與法規評估" loading="lazy"></figure>
-      <figure class="slide" data-i="2"><img src="assets/shots/land-5.jpg" alt="環境分析：依季節情境檢視風場流線與風向" loading="lazy"></figure>
-      <figure class="slide" data-i="3"><img src="assets/shots/land-3.jpg" alt="市場分析：面積、建蔽率與容積率並排比較" loading="lazy"></figure>
+      <!-- land-2.jpg (the ranked list) is set aside: the list is made of scores -->
+      <figure class="slide on" data-i="0"><img src="assets/shots/land-1.jpg" alt="潛力尋地：在 3D 城市模型上標出候選基地" loading="eager"></figure>
+      <figure class="slide" data-i="1"><img src="assets/shots/land-4.jpg" alt="3D 評估報告：互動式量體模型，整合區位、法規、量體與財務條件" loading="lazy"></figure>
+      <figure class="slide" data-i="2"><img src="assets/shots/land-5.jpg" alt="風場分析：依季節情境檢視量體周圍的風場流線" loading="lazy"></figure>
+      <figure class="slide" data-i="3"><img src="assets/shots/land-3.jpg" alt="候選地比較：釘選的候選地，基地面積、建蔽率與容積率並排" loading="lazy"></figure>
     </div>
   </div>
+  <div class="wrap wide"><p class="shots-note" data-i18n="svc.dev.note">示範案例為錄影當時的畫面，數字為平台估算，未經查證。</p></div>
 </section>
 
 <!-- ============ METRICS ============ -->
@@ -352,7 +393,7 @@
     <h2 class="mega" data-i18n="wn.h">為什麼是現在？</h2>
     <div class="wn-body">
       <p class="imm-p" data-i18n="wn.p1">AI 的能力正以月為單位快速進步。建築產業累積多年的圖面、模型與文件，終於能真正被查詢、比對與使用。</p>
-      <p class="wn-lead" data-i18n="wn.p2">不做傳統 BIM。現在開始，讓團隊比別人早一步，把資訊變成決策的依據。</p>
+      <p class="wn-lead" data-i18n="wn.p2">現在開始，讓團隊比別人早一步。</p>
     </div>
     <a class="btn" href="#bookingForm" data-i18n="wn.cta">開始對話 →</a>
   </div>
@@ -367,7 +408,7 @@
   <div class="imm-bg" style="background-image:url(assets/frames/bg-site.jpg)"></div>
   <div class="wrap wide imm-in">
     <p class="kicker mono" data-i18n="tt.k">TEAM</p>
-    <h2 class="mega" data-i18n="tt.h2">一支跨越三地的團隊。</h2>
+    <h2 class="mega" data-i18n="tt.h2">一支跨越三地<br>的團隊。</h2>
     <p class="imm-p" data-i18n="tt.p">成員背景橫跨布吉納法索、台灣與紐西蘭，結合 BIM、AI 與建築專業，在台灣匯聚成 AEC PRISM。</p>
     <ul class="facts">
       <li><b class="mono">3</b><span data-i18n="tt.f1">個國家的背景，一個團隊</span></li>
@@ -394,25 +435,26 @@
         <li><b data-i18n="ap3.h">給你答案</b><span data-i18n="ap3.s">結果、依據與可用的文件交到你手上，遠端合作。</span></li>
       </ol>
     </div>
+    <!-- sends to hello@aecprism.com through FormSubmit (main.js, booking form); a link or button with
+         data-topic="dev|design|build|ops|custom|other" that leads here picks that topic -->
     <form id="bookingForm" class="form glass" novalidate>
-      <label><span data-i18n="f.name">姓名</span><input name="name" required autocomplete="name"></label>
+      <div class="fld"><label><span><span data-i18n="f.name">姓名</span><span class="req" data-i18n="f.req">（必填）</span></span><input id="bf-name" name="name" required aria-required="true" aria-describedby="bf-name-err" autocomplete="name"></label><span class="ferr" id="bf-name-err" hidden></span></div>
       <label><span data-i18n="f.company">公司</span><input name="company" autocomplete="organization"></label>
-      <label><span data-i18n="f.email">Email</span><input name="email" type="email" required autocomplete="email"></label>
+      <div class="fld"><label><span><span data-i18n="f.email">Email</span><span class="req" data-i18n="f.req">（必填）</span></span><input id="bf-email" name="email" type="email" required aria-required="true" aria-describedby="bf-email-err" autocomplete="email" inputmode="email"></label><span class="ferr" id="bf-email-err" hidden></span></div>
       <label><span data-i18n="f.type">想談的主題</span>
         <select name="type">
-          <option value="land" data-i18n="sc.land.n">土地評估</option>
-          <option value="env" data-i18n="sc.env.n">環境分析</option>
-          <option value="site" data-i18n="sc.site.n">智慧工地</option>
-          <option value="auto" data-i18n="sc.auto.n">自動化流程</option>
-          <option value="cost" data-i18n="sc.cost.n">成本管理</option>
-          <option value="property" data-i18n="sc.property.n">物業管理</option>
-          <option value="facility" data-i18n="sc.facility.n">設備管理</option>
-          <option value="custom" data-i18n="ty5">客製化 AI 流程</option>
-          <option value="other" data-i18n="f.t4">其他</option>
+          <option value="dev" data-i18n="f.tp.dev">開發</option>
+          <option value="design" data-i18n="f.tp.design">設計</option>
+          <option value="build" data-i18n="f.tp.build">營造</option>
+          <option value="ops" data-i18n="f.tp.ops">營運</option>
+          <option value="custom" data-i18n="f.tp.custom">客製 AI 流程</option>
+          <option value="other" data-i18n="f.tp.other">其他</option>
         </select></label>
+      <label><span data-i18n="f.lot">地號／地址（選填）</span><input name="lot"></label>
       <label><span data-i18n="f.msg">訊息</span><textarea name="message" rows="4"></textarea></label>
-      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="submit btn" type="submit" data-i18n="f.send2">送出</button>
+      <p class="fnote" data-i18n="f.privacy">我們只用這些資料回覆你的詢問。</p>
       <p class="status" id="formStatus" role="status"></p>
     </form>
   </div>
@@ -424,20 +466,21 @@
 </footer>
 
 <script src="assets/js/i18n.js?v=3"></script>
-<script src="assets/js/i18n2.js?v=14"></script>
-<script src="assets/js/i18n-story.js?v=5"></script>
-<script src="assets/js/i18n-more.js?v=5"></script>
-<script src="assets/js/i18n-services.js?v=15"></script>
+<script src="assets/js/i18n2.js?v=15"></script>
+<script src="assets/js/i18n-story.js?v=6"></script>
+<script src="assets/js/i18n-more.js?v=7"></script>
+<script src="assets/js/i18n-services.js?v=17"></script>
 <script src="assets/js/intro.js?v=3"></script>
 <script src="assets/vendor/three.min.js"></script>
 <script src="assets/js/model.js?v=19"></script>
 <script src="assets/js/film3d.js?v=16"></script>
-<script src="assets/js/main.js?v=51"></script>
+<script src="assets/js/main.js?v=54"></script>
+<script src="assets/js/chapters.js?v=1"></script>
 <script src="assets/js/services-data.js?v=6"></script>
-<script src="assets/js/services.js?v=11"></script>
-<script src="assets/js/metrics.js?v=4"></script>
-<script src="assets/js/overview-data.js?v=3"></script>
-<script src="assets/js/overview.js?v=9"></script>
+<script src="assets/js/services.js?v=12"></script>
+<script src="assets/js/metrics.js?v=5"></script>
+<script src="assets/js/overview-data.js?v=4"></script>
+<script src="assets/js/overview.js?v=10"></script>
 <script src="assets/js/logo-shape.js?v=1"></script>
 <script src="assets/js/earth.js?v=10"></script>
 <script src="assets/js/earth-site.js?v=11"></script>

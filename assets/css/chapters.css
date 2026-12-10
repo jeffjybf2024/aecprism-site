@@ -1,0 +1,206 @@
+/* The film's chapters (assets/js/chapters.js): the background keeps its scroll, the words appear in place.
+   - .chb  a chapter block: one place and one size for every chapter (right of the scene on wide screens, on the paper
+           under the picture on phones). It blurs in where it stands (opacity and blur, never a rise) and blurs out
+           before the next arrives; a big statement comes line by line (.chl, --std: each part's delay, chapters.js)
+   - .chs  the scrim behind the block: a soft paper gradient from the text's side (.chs.dk: a dark one for night)
+   - .cco  a callout pinned to the scene: a white tag over a 1px leader and a 4px dot (services.js places them)
+   - .chr  the rail on the right edge: the chapters by name, the one on screen marked, its number in a small counter;
+           .chr-bar on phones, a 2px bar under the top bar
+   - .skip the opening's skip button
+   - .st-* the sections after the film on a fixed stage (main.js postTick holds them, chapters.js cuts them into parts)
+   Colours: paper #f6f4ee, ink #0d1b3d, accent text #93550b; the amber (--acc) only for marks, never for text. */
+
+/* (the workspace's column keeps clear of the rail on wide screens) */
+@media (min-width:761px){.svc{--ws-r:max(4%,92px)}}
+:root{--ch-in:.45s;--ch-out:.3s;--ch-ease:cubic-bezier(.22,.61,.36,1)}
+.svc{--ch-r:clamp(24px,7.6vw,112px);--ch-top:clamp(112px,24vh,240px)}
+.vh{position:absolute !important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---------- the scrim ---------- */
+.chs{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity var(--ch-out) ease;
+  background:linear-gradient(270deg,rgba(246,244,238,.9) 0%,rgba(246,244,238,.84) 46%,rgba(246,244,238,.5) 58%,rgba(246,244,238,0) 70%)}
+.chs.dk{background:linear-gradient(270deg,rgba(8,14,30,.78) 0%,rgba(8,14,30,.7) 46%,rgba(8,14,30,0) 70%)}
+body.ch-text .chs{opacity:1;transition:opacity var(--ch-in) var(--ch-ease)}
+/* (behind the four service lines the one wash is the workspace's, .veil .vsv in services.css: the same gradient and the
+   same strength for each line, never put out by a chapter) */
+
+/* ---------- the chapter block ---------- */
+.chb{position:absolute;right:var(--ch-r);top:var(--ch-top);width:max(46vw,min(650px,100vw - 2 * var(--ch-r)));max-width:900px;
+  color:var(--ink);visibility:hidden;transition:visibility 0s var(--ch-out)}
+.chb.in{visibility:visible;transition:visibility 0s}
+.chb>*,.chb .chl{opacity:0;filter:blur(12px);transition:opacity var(--ch-out) ease-in,filter var(--ch-out) ease-in}
+.chb.in>*,.chb.in .chl{opacity:1;filter:none;transition:opacity var(--ch-in) var(--ch-ease) var(--std,0s),filter var(--ch-in) var(--ch-ease) var(--std,0s)}
+/* (the headline itself does not fade: its lines do, one after another) */
+.chb>.chb-h,.chb.in>.chb-h{opacity:1;filter:none;transition:none}
+.chb-k{display:flex;flex-wrap:wrap;gap:.7em;margin:0 0 22px;font-size:13px;line-height:1.3;font-weight:600;letter-spacing:.18em;color:var(--acc-text);
+  text-shadow:0 0 14px rgba(246,244,238,.9)}
+.chb-h{margin:0;font:700 clamp(56px,3.9vw,84px)/1.16 var(--display);letter-spacing:.03em;color:var(--ink);word-break:keep-all;overflow-wrap:normal;text-wrap:balance;
+  text-shadow:0 0 40px rgba(246,244,238,.75),0 0 14px rgba(246,244,238,.6)}
+.chl{display:block}
+.chb-p{max-width:30em;margin:26px 0 0;font-size:clamp(18px,1.3vw,23px);line-height:1.7;letter-spacing:.03em;color:var(--body);word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;
+  text-shadow:0 0 18px rgba(246,244,238,.9)}
+html[lang=en] .chb-h{font-size:clamp(44px,3.2vw,68px);letter-spacing:.005em;line-height:1.12}
+html[lang=en] .chb-k{letter-spacing:.16em}
+
+/* ---------- callouts ---------- */
+.chc{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cco{--cco-l:56px;position:absolute;left:0;top:0;width:0;height:0;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+.cco.on{opacity:1;visibility:visible;transition:opacity .3s var(--ch-ease,ease) .25s,visibility 0s}
+.cco-d{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(13,27,61,.55),0 0 6px rgba(13,27,61,.35)}
+.cco-l{position:absolute;left:-.5px;bottom:2px;width:1px;height:var(--cco-l);background:rgba(255,255,255,.95);box-shadow:0 0 2px rgba(13,27,61,.45)}
+.cco-t{position:absolute;left:-1px;width:max-content;bottom:calc(var(--cco-l) + 2px);padding:6px 11px 7px;white-space:nowrap;background:#fff;border-radius:3px;box-shadow:0 6px 20px rgba(13,27,61,.16)}
+.cco-t b{display:block;font:700 13px/1.3 var(--sans);letter-spacing:.03em;color:var(--ink)}
+.cco-t small{display:block;margin-top:1px;font:500 12.5px/1.3 var(--sans);letter-spacing:.02em;color:#4f5877}
+.cco.fl .cco-t{left:auto;right:-1px}
+.cco.dn .cco-l{bottom:auto;top:2px}
+.cco.dn .cco-t{bottom:auto;top:calc(var(--cco-l) + 2px)}
+
+/* ---------- the service lines' columns: in place ---------- */
+/* The column never rises. Its head (the line, the question, for whom) blurs in where it stands, part after part; the
+   request and the panel come in sideways from the right edge after it (--r: each block's order, services.js). Going, all
+   blur out and the panel goes back to the side before the next line comes; between lines only the picture travels */
+.svl.vis:not(.chin){visibility:hidden;transition:visibility 0s var(--ch-out)}
+.svw>:is(.svw-hd,.svw-q,.svw-for){opacity:0;filter:blur(12px);transition:opacity var(--ch-out) ease-in,filter var(--ch-out) ease-in}
+.svl.chin .svw>:is(.svw-hd,.svw-q,.svw-for){opacity:1;filter:none;
+  transition:opacity var(--ch-in) var(--ch-ease) calc(var(--r,0) * .12s),filter var(--ch-in) var(--ch-ease) calc(var(--r,0) * .12s)}
+.svw>:is(.svw-ask,.svw-ai){opacity:0;translate:calc(100% + 10vw) 0;transition:translate var(--ch-out) cubic-bezier(.4,0,1,1),opacity var(--ch-out) ease-in}
+.svl.chin .svw>:is(.svw-ask,.svw-ai){opacity:1;translate:0 0;
+  transition:translate var(--ch-in) var(--ch-ease) calc(.1s + var(--r,0) * .1s),opacity .2s ease calc(.1s + var(--r,0) * .1s)}
+/* no type under 12px in the workspaces; the small lines 12.5px, the demo's note in #4f5877 */
+.svl :is(.svw-k,.svw-who,.svw-ai-k,.sva-k,.svw-out-k,.sva-rec b){font-size:12px}
+.svl :is(.svw-for small,.svw-swap,.svw-mem em,.sva-t th,.sva-pts li::before,.svw-card small,.svw-mn small){font-size:12.5px}
+.svl .svw-swap small{font-size:12px}
+.svl .svw-menu li .mono{font-size:12px}
+.svl .svw-note{font-size:12.5px;color:#4f5877}
+/* the pill: "another request" and, beside it, the pause of the next request coming by itself */
+.svw-pill{display:inline-flex;align-items:center;gap:6px}
+.svw-pause{position:relative;flex:none;width:26px;height:26px;margin:-3px -6px -3px 0;padding:0;border:1px solid rgba(255,255,255,.26);border-radius:50%;background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);cursor:pointer;
+  transition:border-color .3s var(--ease),background-color .3s var(--ease)}
+/* (a 44px target round the small round button) */
+.svw-pause::before{content:"";position:absolute;inset:-9px}
+.svw-pause i{position:absolute;left:50%;top:50%;width:8px;height:9px;margin:-4.5px 0 0 -4px;border-left:2px solid currentColor;border-right:2px solid currentColor;box-sizing:border-box}
+.svw-pause[aria-pressed="true"] i{width:0;height:0;margin:-5px 0 0 -2.5px;border:0;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.svw-pause:hover,.svw-pause:focus-visible{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.12);color:#fff}
+.svw-pause:focus-visible{outline:1px solid var(--ui-accent);outline-offset:2px}
+.svl:not([data-line="dev"]) .svw-pause{display:none}
+/* paused: the pill's edge no longer fills */
+.svw-ask.paused .svw-swap::after{transform:scaleX(0)}
+
+/* ---------- the rail ---------- */
+.chr{position:fixed;right:0;top:50%;z-index:45;width:64px;transform:translateY(-50%);color:var(--ink);opacity:0;visibility:hidden;
+  transition:opacity .45s var(--ch-ease,ease),visibility 0s .45s}
+.chr.on{opacity:1;visibility:visible;transition:opacity .45s cubic-bezier(.22,.61,.36,1),visibility 0s}
+.chr[hidden]{display:none}
+.chr-n{display:flex;justify-content:flex-end;align-items:baseline;gap:4px;margin:0 14px 12px 0;white-space:nowrap;font-size:12.5px;line-height:1;letter-spacing:.06em;color:var(--acc-text);text-shadow:0 0 10px rgba(246,244,238,.95)}
+.chr-of{color:#4f5877}
+/* the counter: each digit a column of 0-9 that rolls to its number */
+.chr-n>*{flex:none}
+.odo{display:inline-flex;width:2ch;height:1em;overflow:hidden;font-variant-numeric:tabular-nums}
+.odo-d{width:1ch;text-align:center;display:flex;flex-direction:column;transform:translateY(calc(var(--n,0) * -1em));transition:transform .28s cubic-bezier(.22,.61,.36,1)}
+.odo-d i{display:block;height:1em;font-style:normal}
+.chr ol{position:relative;margin:0;padding:0;list-style:none}
+.chr ol::before{content:"";position:absolute;right:28px;top:14px;bottom:14px;width:1px;background:rgba(13,27,61,.22)}
+.chr li{position:relative}
+.chr button{position:relative;display:block;width:64px;height:30px;margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.chr button::before{content:"";position:absolute;right:25px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1px rgba(13,27,61,.45);transition:background-color .3s ease,box-shadow .3s ease}
+.chr button:hover::before,.chr button:focus-visible::before{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chr button.cur::before{background:var(--acc);box-shadow:0 0 0 3px rgba(240,166,74,.25)}
+.chr button:focus-visible{outline:none}
+.chr button:focus-visible span{outline:1px solid var(--acc-text);outline-offset:2px}
+/* the names: shown on the current node (the moving tag) and on hover or focus */
+.chr button span{position:absolute;right:44px;top:50%;padding:4px 9px 5px;white-space:nowrap;font:500 12.5px/1.2 var(--sans);letter-spacing:.06em;color:var(--ink);
+  background:rgba(255,255,255,.92);border-radius:3px;box-shadow:0 4px 14px rgba(13,27,61,.12);opacity:0;transform:translate(6px,-50%);pointer-events:none;
+  transition:opacity .25s ease,transform .3s cubic-bezier(.22,.61,.36,1)}
+.chr button:is(:hover,:focus-visible) span,.chr button.cur span{opacity:1;transform:translate(0,-50%)}
+/* while a detail panel is up the tag would sit on its edge: the node and the counter say it */
+body.ch-panel .chr button.cur:not(:hover):not(:focus-visible) span{opacity:0}
+/* phones: a 2px bar under the top bar instead */
+.chr-bar{position:fixed;left:0;right:0;top:var(--chr-top,48px);z-index:49;height:2px;pointer-events:none;opacity:0;transition:opacity .45s ease}
+.chr-bar i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(var(--k,0))}
+@media (max-width:760px){
+  .chr{display:none}
+  .chr-bar.on{opacity:1}
+}
+@media (min-width:761px){.chr-bar{display:none}}
+
+/* ---------- the sections after the film: a fixed stage ----------
+   The content of each section is held at one place (main.js); while the section is up (.st-in) its parts blur in where
+   they stand, one after another (--std), and blur out when it goes; nothing rises. RESULTS' screenshots come in sideways
+   and change in place (a cross-fade); CONTACT's heading comes glyph by glyph and its card from a faint outline. */
+body.st-on main>section[data-s]>:not(.imm-bg){will-change:transform}
+body.st-on main>section[data-s]:not(.st-in)>:not(.imm-bg){visibility:hidden;transition:visibility 0s var(--ch-out)}
+body.st-on :is(.st-p,.st-h .chl,.st-h .chg){opacity:0;filter:blur(12px);transition:opacity var(--ch-out) ease-in,filter var(--ch-out) ease-in}
+body.st-on .st-in :is(.st-p,.st-h .chl){opacity:1;filter:none;transition:opacity var(--ch-in) var(--ch-ease) var(--std,0s),filter var(--ch-in) var(--ch-ease) var(--std,0s)}
+body.st-on .st-in .st-h .chg{opacity:1;filter:none;transition:opacity .25s var(--ch-ease) var(--std,0s),filter .25s var(--ch-ease) var(--std,0s)}
+.chw{display:inline-block;white-space:nowrap}
+.chg{display:inline-block}
+/* RESULTS: the screenshots, one place for all of them; the panel comes in from the right, a chip changes it in place */
+body.st-on .st-side{opacity:0;translate:min(26vw,380px) 0;transition:translate var(--ch-out) cubic-bezier(.4,0,1,1),opacity var(--ch-out) ease-in}
+body.st-on .st-in .st-side{opacity:1;translate:0 0;transition:translate .6s var(--ch-ease) var(--std,0s),opacity .4s ease var(--std,0s)}
+body.st-on .track{display:grid;justify-content:start;overflow:visible;scroll-snap-type:none}
+body.st-on .track .slide{grid-area:1/1;width:min(1384px,calc(100vw - 48px),calc((100vh - 500px) * 1475 / 770));min-width:min(560px,calc(100vw - 48px));opacity:0;transition:opacity .6s ease}
+body.st-on .track .slide.on{opacity:1}
+/* CONTACT: the card from a faint outline to solid, then what is in it */
+body.st-on #contact .st-card{opacity:0;transition:opacity var(--ch-out) ease-in}
+body.st-on #contact.st-in .st-card{opacity:1;animation:st-card .4s var(--ch-ease) var(--std,0s) both}
+body.st-on #contact .st-card>*{opacity:0;transition:opacity var(--ch-out) ease}
+body.st-on #contact.st-in .st-card>*{opacity:1;transition:opacity .3s ease calc(var(--std,0s) + .22s)}
+html body.st-on #contact.st-in .st-card.st-gone{visibility:hidden}
+html body.st-on #contact.st-in .st-card.st-back{animation:st-card2 .4s var(--ch-ease) both}
+html body.st-on #contact.st-in .st-card.st-back>*{animation:st-show .3s ease .22s both}
+@keyframes st-card{0%{opacity:0;background-color:rgba(6,10,22,0);border-color:rgba(255,255,255,0);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  30%{opacity:1;background-color:rgba(6,10,22,0);border-color:rgba(255,255,255,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  100%{opacity:1;background-color:rgba(6,10,22,.5);border-color:rgba(255,255,255,.16);box-shadow:0 24px 70px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}}
+@keyframes st-card2{0%{opacity:0;background-color:rgba(6,10,22,0);border-color:rgba(255,255,255,0);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  30%{opacity:1;background-color:rgba(6,10,22,0);border-color:rgba(255,255,255,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  100%{opacity:1;background-color:rgba(6,10,22,.5);border-color:rgba(255,255,255,.16);box-shadow:0 24px 70px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}}
+@keyframes st-show{from{opacity:0}to{opacity:1}}
+/* the stage keeps clear of the rail on wide screens; CONTACT's card is a little more compact, so that the words and the
+   card fit under the top bar together on a laptop screen (900 px high) */
+@media (min-width:761px){body.st-on main>section[data-s] .wrap{padding-right:96px}}
+html body.st-on #contact .two{align-items:start}
+html body.st-on #contact .form{gap:12px;padding:24px 28px}
+html body.st-on #contact .form label{gap:4px}
+html body.st-on #contact .form :is(input,select){padding:9px 12px}
+html body.st-on #contact .form textarea{padding:9px 12px;height:88px;min-height:64px}
+/* the mark the message leaves on the logo */
+.st-mark{position:fixed;z-index:1;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(240,166,74,.28),0 0 14px rgba(240,166,74,.65);pointer-events:none;opacity:0;transition:opacity .3s ease}
+.st-mark.on{opacity:1}
+.st-mark.on.off{opacity:0}
+.st-mark.on::after{content:"";position:absolute;inset:-10px;border:1px solid rgba(240,166,74,.75);border-radius:50%;animation:st-ring 1.2s ease-out both}
+@keyframes st-ring{from{transform:scale(.3);opacity:1}to{transform:scale(2.4);opacity:0}}
+/* the overview's stage: held at the top of the screen (chapters.js), up only around its hold */
+body.st-on #overview .ovw-pin{transition:opacity var(--ch-out) ease-in,filter var(--ch-out) ease-in,visibility 0s var(--ch-out)}
+body.st-on #overview:not(.st-in) .ovw-pin{opacity:0 !important;filter:blur(12px);visibility:hidden !important}
+body.st-on #overview.st-in .ovw-pin{transition:opacity var(--ch-in) var(--ch-ease),filter var(--ch-in) var(--ch-ease),visibility 0s}
+
+/* ---------- the opening's skip ---------- */
+.skip{position:absolute;right:clamp(16px,3vw,40px);bottom:clamp(16px,4vh,40px);z-index:6;display:none;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 18px 0 20px;
+  border:1px solid rgba(13,27,61,.38);border-radius:99px;background:rgba(246,244,238,.72);color:var(--ink);font:500 15px/1 var(--sans);letter-spacing:.12em;cursor:pointer;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background-color .25s ease,border-color .25s ease}
+.skip i{font-style:normal;font-size:20px;line-height:1;margin-top:-2px}
+.skip:hover,.skip:focus-visible{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.skip:focus-visible{outline:2px solid var(--acc-text);outline-offset:3px}
+body.auto-play .skip{display:inline-flex}
+
+/* ---------- phones: the block on the paper under the picture; the scrim from below ---------- */
+@media (max-width:760px){
+  .svc{--ch-r:16px;--ch-top:auto}
+  .chb{left:16px;right:16px;top:auto;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:auto;max-width:none}
+  .chb-k{margin-bottom:12px;font-size:12.5px}
+  .chb-h{font-size:clamp(30px,8.6vw,40px);line-height:1.22}
+  html[lang=en] .chb-h{font-size:clamp(26px,7.4vw,34px)}
+  .chb-p{margin-top:14px;font-size:15.5px;line-height:1.65}
+  .chs{background:linear-gradient(0deg,rgba(246,244,238,.96) 0%,rgba(246,244,238,.92) 44%,rgba(246,244,238,.6) 56%,rgba(246,244,238,0) 66%)}
+  .svw>:is(.svw-ask,.svw-ai){translate:calc(100% + 32px) 0}
+}
+
+/* reduced motion: no blur and no slide; the words, the panel, the counter and the callouts change at once */
+@media (prefers-reduced-motion:reduce){
+  .chs,.chb,.chb>*,.chb .chl,.cco,.chr,.chr-bar,.odo-d,.chr button span,.svl,.svw>*{transition:none !important}
+  .chb>*,.chb .chl,.svw>*{filter:none !important}
+  .svw>*{translate:0 0 !important}
+  body.st-on :is(.st-p,.st-h .chl,.st-h .chg,.st-side,.st-card,.st-card>*),body.st-on main>section[data-s]>*,body.st-on #overview .ovw-pin{transition:none !important;animation:none !important;filter:none !important}
+  body.st-on .st-side{translate:0 0}
+  .st-mark,.st-mark::after{transition:none;animation:none !important}
+}

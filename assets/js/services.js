@@ -83,8 +83,9 @@
   var TYPE_GAP = 420, MEM_GAP = 430, MEM_RUN = 1150, ANS_GAP = 460, CHAR_ZH = 21, CHAR_EN = 9, UNIT_GAP = 170, BLOCK_GAP = 300, DOC_MS = 900;
   // a finished answer stays up this long before the next request plays (longer for a request the visitor chose at the
   // switch); a touch or a wheel on the panel puts the next request off by TOUCH_HOLD_MS
-  // (and the panel moving back up within INPUT_MS of an input on it is the visitor's doing)
-  var HOLD_MS = 9000, HOLD_PICKED_MS = 16000, TOUCH_HOLD_MS = 6000, INPUT_MS = 1200;
+  // (and the panel moving back up within INPUT_MS of an input on it is the visitor's doing). A line shown as a chapter's
+  // detail panel (data-from) stops moving on by itself after the visitor's first touch on it, and at its pause button
+  var HOLD_MS = 20000, HOLD_PICKED_MS = 24000, TOUCH_HOLD_MS = 6000, INPUT_MS = 1200;
   var ACC = "240,166,74"; // --acc
   function clamp01(x) { return Math.max(0, Math.min(1, x)); }
   function ss(a, b, x) { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
@@ -156,8 +157,17 @@
       dot: document.createElement("i"), dotAt: null,
       opt: 0, T: null, t: 0, q: "", team: [], nodes: [], ni: 0, typeShown: -1, ph: "", outOn: null,
       hold: 0, holdDur: HOLD_MS, heldUntil: 0, swapAt: 0, user: false, setTop: 0, inputAt: -1e9, ft: -1, fb: -1,
-      vis: false, on: false, prepped: false, autoK: 0, autoS: ""
+      vis: false, on: false, prepped: false, autoK: 0, autoS: "",
+      // chin: the column is in place (chapters.css: its head blurs in, its panel comes in sideways, the rows after it,
+      // --r: each block's order). pause: the pause button (development); paused: no moving on by itself
+      pause: a.querySelector(".svw-pause"), paused: false, chin: false
     };
+    [].forEach.call(svw.children, function (c, i) { c.style.setProperty("--r", i); });
+    if (A.pause) A.pause.addEventListener("click", function () { setPaused(A, !A.paused); });
+    // the first touch on the panel (a pick, a card, a wheel, a finger, a key) ends the moving on by itself
+    if (A.pause) ["pointerdown", "wheel", "touchstart", "keydown"].forEach(function (ev) {
+      svw.addEventListener(ev, function (e) { if (A.pause && A.pause.contains(e.target)) return; if (!A.paused) setPaused(A, true); }, { passive: true });
+    });
     A.dot.className = "sva-dot"; A.dot.setAttribute("aria-hidden", "true");
     A.cards.forEach(function (c, i) {
       c.style.setProperty("--i", i);
@@ -186,6 +196,12 @@
     ["touchstart", "touchmove", "wheel"].forEach(function (ev) { A.body.addEventListener(ev, function () { A.heldUntil = performance.now() + TOUCH_HOLD_MS; }, { passive: true }); });
     arts[id] = A;
   });
+
+  function setPaused(A, on) {
+    A.paused = on; A.hold = 0;
+    if (A.pause) A.pause.setAttribute("aria-pressed", on ? "true" : "false");
+    if (A.ask) A.ask.classList.toggle("paused", on);
+  }
 
   // ---------- "another request" as a list (a line with more than three requests) ----------
   // The pill keeps its look (and its count, 2／6) and opens a dark list of the requests under it, like a select: arrows,
@@ -390,7 +406,7 @@
     var T = A.T; if (!T) return;
     if (!document.hidden && (!svx || svx.hidden)) {
       if (A.t < T.done) { A.t = Math.min(T.done, A.t + dt); applyPlay(A); }
-      else if (!reduce && A.asks.length > 1 && !heldNow(A, now)) { A.hold += dt; if (A.hold >= A.holdDur) nextAsk(A, false); }
+      else if (!reduce && !A.paused && A.asks.length > 1 && !heldNow(A, now)) { A.hold += dt; if (A.hold >= A.holdDur) nextAsk(A, false); }
     }
     // (the edge runs back to its start quickly, not at once)
     var k = A.t >= T.done ? Math.min(1, A.hold / A.holdDur) : 0;
@@ -401,11 +417,32 @@
     // at whichever edge has more beyond it (--ft, --fb)
     var b = A.body, max = b.scrollHeight - b.clientHeight, cur = b.scrollTop;
     if (cur < A.setTop - 2 && now - A.inputAt < INPUT_MS) A.user = true;
-    if (!A.user && !reduce && max - cur > 0.5) { b.scrollTop = cur + Math.max(1, (max - cur) * 0.16); cur = b.scrollTop; }
+    // (the panel comes to rest only with a whole row at its top, never one half under the header: it goes as
+    // far as the last row start that keeps the newest line in view, or less)
+    var goal = rowStop(A, max);
+    if (!A.user && !reduce && Math.abs(goal - cur) > 0.5) { var gd = goal - cur; b.scrollTop = Math.abs(gd) < 1.5 ? goal : cur + (gd > 0 ? 1 : -1) * Math.max(1, Math.abs(gd) * 0.16); cur = b.scrollTop; }
     A.setTop = cur;
-    var ft = Math.round(Math.max(0, Math.min(18, cur))), fb = Math.round(Math.max(0, Math.min(26, max - cur)));
+    var ft = !A.user ? 0 : Math.round(Math.max(0, Math.min(18, cur))), fb = Math.round(Math.max(0, Math.min(26, max - cur)));
     if (ft !== A.ft) { A.ft = ft; b.style.setProperty("--ft", ft + "px"); }
     if (fb !== A.fb) { A.fb = fb; b.style.setProperty("--fb", fb + "px"); }
+  }
+  // the last place at most y where a row of the panel starts at its top edge (rows: the members, the answer's units and
+  // table rows, the documents' heading and cards, the note)
+  function rowStop(A, y) {
+    if (y <= 0) return 0;
+    // (a stop is a row's start, or 8px above it where that gap is free; never with a row across the edge: table rows
+    // sit flush against each other)
+    var b = A.body, top = b.getBoundingClientRect().top - b.scrollTop, rows = [], best = 0;
+    [].forEach.call(b.querySelectorAll(".svw-mem li, .svw-ans [data-u], .svw-out-k, .svw-cards, .svw-note"), function (el) {
+      if (el.hidden || !el.offsetHeight) return;
+      var r = el.getBoundingClientRect();
+      rows.push([r.top - top, r.bottom - top]);
+    });
+    var clear = function (s) { return !rows.some(function (R) { return R[0] < s - 0.5 && R[1] > s + 0.5; }); };
+    rows.forEach(function (R) {
+      [R[0] - 8, R[0]].forEach(function (s) { s = Math.round(s); if (s > best && s <= y + 0.5 && clear(s)) best = s; });
+    });
+    return Math.max(0, Math.min(y, best));
   }
   // the member at work whose object is in the scene (the leader goes from its row to that object), while the AI works
   function linkOf(A) {
@@ -647,7 +684,7 @@
         var g2 = fx.createLinearGradient(0, yc - hb, 0, yc + hb), al = aiA;
         g2.addColorStop(0, "rgba(170,210,255,0)"); g2.addColorStop(0.5, "rgba(170,210,255," + (0.3 * al).toFixed(3) + ")"); g2.addColorStop(1, "rgba(170,210,255,0)");
         fx.fillStyle = g2; fx.fillRect(bx0, yc - hb, bx1 - bx0, hb * 2);
-        fx.fillStyle = "rgba(235,246,255," + (0.85 * al).toFixed(3) + ")"; fx.fillRect(bx0, yc - 0.5, bx1 - bx0, 1);
+        fx.fillStyle = "rgba(235,246,255," + (0.35 * al).toFixed(3) + ")"; fx.fillRect(bx0, yc - 0.5, bx1 - bx0, 1);
         var hx = (bx0 + bx1) / 2;
         if (ptrOn) hx += (Math.max(bx0, Math.min(bx1, px - b.left)) - hx) * 0.45;
         var rg = fx.createRadialGradient(hx, yc, 0, hx, yc, Math.max(60, (bx1 - bx0) * 0.22));
@@ -686,8 +723,6 @@
         fx.stroke(); fx.restore();
       }
     }
-    // the lots' crosshairs while they are being ranked (their captions are the .svs-tag pills)
-    if (id === "dev") rankMarks.forEach(function (r) { mark(fx, r.x, r.y, r.top ? "rgb(" + ACC + ")" : "#fff", r.a, reduce ? 0 : (tt * 0.36 + r.i * 0.3) % 1); });
     fx.restore();
     // the leader from the member at work to its object, drawn out from the panel's edge at that member's row, ending
     // in a crosshair (only while the object is in the picture and the row is in the panel's view)
@@ -707,10 +742,15 @@
         if (r.height > 0 && r.top >= vr.top - 4 && r.bottom <= vr.bottom + 4) {
           var len = Math.hypot(sx - ex, sy - ey) + Math.hypot(ex - q[0], ey - q[1]), kk = reduce ? 1 : easeOut(clamp01((pt - M.t0) / 600)); // drawn out as the member starts
           fx.save(); fx.globalAlpha = Math.min(1, aiA * 1.2); fx.lineWidth = 1; fx.strokeStyle = "rgb(" + ACC + ")";
+          if (!phone) {
+            var lg = fx.createLinearGradient(ex + 160, 0, ex + 40, 0);
+            lg.addColorStop(0, "rgba(" + ACC + ",0)"); lg.addColorStop(1, "rgb(" + ACC + ")");
+            fx.strokeStyle = lg;
+          }
           fx.shadowColor = "rgba(13,27,61,.6)"; fx.shadowBlur = 2;
           fx.setLineDash([len * kk, len + 2]);
           fx.beginPath(); fx.moveTo(sx, sy); fx.lineTo(ex, ey); fx.lineTo(q[0], q[1]); fx.stroke();
-          fx.setLineDash([]); fx.fillStyle = "rgb(" + ACC + ")"; fx.beginPath(); fx.arc(sx, sy, 2, 0, 7); fx.fill();
+          if (phone) { fx.setLineDash([]); fx.fillStyle = "rgb(" + ACC + ")"; fx.beginPath(); fx.arc(sx, sy, 2, 0, 7); fx.fill(); }
           fx.restore();
           if (kk > 0.85) mark(fx, q[0], q[1], "rgb(" + ACC + ")", Math.min(1, aiA * 1.2), reduce ? 0 : (tt * 0.4) % 1);
         }
@@ -719,38 +759,66 @@
   }
 
   // ---------- development: the three lots' ranks (they change with the request) ----------
-  var tagBox = root.querySelector(".svs-tags"), rankTags = [], rankMarks = [], rankKey = "";
-  if (tagBox) for (var ri = 0; ri < 3; ri++) { var tg = document.createElement("p"); tg.className = "svs-tag"; tagBox.appendChild(tg); rankTags.push(tg); }
+  // Callouts pinned to the scene (.chc .cco, chapters.css): the three candidate lots, each a white tag (候選地 A / B / C
+  // in bold, a grey line under it) on a 1px leader over a 4px dot at the lot's centre, which follows the camera. Up while
+  // the development line's column is and the camera shows the lots; the grey line says 示範畫面, then, once the site
+  // search has finished for a request that ranks sites, the rank only (the demo's scores were the screen at the time of
+  // recording, so none are shown). Only where the lot is in the picture and clear of the column (on phones above the
+  // workspace); the leader shortens, or the tag goes below, near the top.
+  var calloutBox = root.querySelector(".chc"), callouts = [], rankKey = "";
+  if (calloutBox) for (var ri = 0; ri < 3; ri++) {
+    var co = document.createElement("div"); co.className = "cco";
+    co.innerHTML = '<i class="cco-d"></i><i class="cco-l"></i><p class="cco-t"><b></b><small></small></p>';
+    calloutBox.appendChild(co);
+    callouts.push({ el: co, b: co.querySelector("b"), s: co.querySelector("small"), cls: "", len: -1 });
+  }
   function rankTick(S, W, H, b, colX, topY, show) {
-    rankMarks = [];
-    // up once the site search has finished (the play), while the camera still shows the lots (the scroll), for a request
-    // that ranks sites; the rank only (the demo's scores were the screen at the time of recording, so none are shown)
-    var A = arts.dev, on = show && A && A.T && A.team[0] && A.t >= A.team[0].t1 && S.cur <= 3 && !(S.cur === 3 && S.u >= 0.36) && CFG.dev.ranked.indexOf(A.opt) >= 0;
-    var order = A ? CFG.dev.rank[A.opt] || CFG.dev.rank[0] : [], key = (A ? A.opt : 0) + tx("rankr");
+    if (!callouts.length) return;
+    var A = arts.dev, phone = phoneQ.matches;
+    var on = show && A && A.chin && S.cur <= 3 && !(S.cur === 3 && S.u >= 0.36);
+    var ranked = on && A.T && A.team[0] && A.t >= A.team[0].t1 && CFG.dev.ranked.indexOf(A.opt) >= 0;
+    var order = A ? CFG.dev.rank[A.opt] || CFG.dev.rank[0] : [], key = (A ? A.opt : 0) + "|" + (ranked ? "r" : "d") + "|" + tx("lot") + tx("rankr") + tx("demo");
     if (key !== rankKey) {
       rankKey = key;
       order.forEach(function (lid, r) {
-        var t = rankTags[r]; if (!t) return;
-        t.innerHTML = "<b>0" + (r + 1) + "</b>" + tx("rankr").replace("{r}", r + 1);
-        t.classList.toggle("top", r === 0);
+        var C = callouts[r]; if (!C) return;
+        C.b.textContent = tx("lot").replace("{x}", String.fromCharCode(65 + r));
+        C.s.textContent = ranked ? tx("rankr").replace("{r}", r + 1) : tx("demo");
       });
     }
-    var s = story(), proj = typeof s.project === "function" ? s.project : null, phone = phoneQ.matches;
-    rankTags.forEach(function (t, r) {
+    // the room: left of the column, under the top bar; on phones the picture above the workspace
+    var xMax = phone ? W - 8 : colX - 30, yMin = phone ? 76 : topY, yMax = phone ? topY - 10 : H - 10;
+    var s = story(), proj = typeof s.project === "function" ? s.project : null, placed = [];
+    // the tag's box for a dot at (x, y): leader len, below the dot (dn), to the left of the leader (fl)
+    var box = function (x, y, w, h, len, dn, fl) {
+      var x0 = fl ? x - w : x, y0 = dn ? y + len + 2 : y - len - 2 - h;
+      return [x0 - 4, y0 - 4, x0 + w + 4, y0 + h + 4];
+    };
+    var hits = function (R) { return placed.some(function (P) { return R[0] < P[2] && P[0] < R[2] && R[1] < P[3] && P[1] < R[3]; }); };
+    callouts.forEach(function (C, r) {
       var q = on && proj ? proj(lotCenter(order[r])) : null, vis = false;
       if (q) {
-        var x = q[0] - b.left, y = q[1] - b.top;
-        vis = x > 10 && y > topY * (phone ? 0 : 1) + 10 && (phone ? y < topY - 10 : x < colX - 40) && y < H - 10;
-        if (phone) vis = vis && y > 80;
+        var x = q[0] - b.left, y = q[1] - b.top, w = C.el.lastChild.offsetWidth, h = C.el.lastChild.offsetHeight;
+        vis = x > 10 && x < xMax - 6 && y > yMin + 10 && y < yMax;
         if (vis) {
-          rankMarks.push({ x: x, y: y, top: r === 0, a: 1, i: r });
-          var w = t.offsetWidth, h = t.offsetHeight, tx0 = x + 16, ty0 = y - h - 12;
-          if (tx0 + w > (phone ? W - 8 : colX - 30)) tx0 = x - 16 - w;
-          tx0 = Math.max(8, tx0); ty0 = Math.max(phone ? 76 : topY, ty0);
-          t.style.transform = "translate3d(" + f1(tx0) + "px," + f1(ty0) + "px,0)";
+          // the leader 56px (40 at the least) up to the tag; no room above: the tag below the dot
+          var len = Math.max(40, Math.min(56, y - yMin - h - 4)), dn = y - len - h - 2 < yMin, fl = x + w > xMax;
+          if (dn) len = 48;
+          if (fl && x - w < 8) vis = false;
+          // clear of the tags already placed: the other side of the leader, then a longer leader (80px at most)
+          if (vis && hits(box(x, y, w, h, len, dn, fl))) {
+            if (x - w >= 8 && x + w <= xMax && !hits(box(x, y, w, h, len, dn, !fl))) fl = !fl;
+            else if (!hits(box(x, y, w, h, 80, dn, fl)) && (dn || y - 80 - h - 2 >= yMin)) len = 80;
+            else vis = false;
+          }
+          if (vis) placed.push(box(x, y, w, h, len, dn, fl));
+          var cls = (dn ? " dn" : "") + (fl ? " fl" : "");
+          if (cls !== C.cls) { C.cls = cls; C.el.classList.toggle("dn", dn); C.el.classList.toggle("fl", fl); }
+          if (len !== C.len) { C.len = len; C.el.style.setProperty("--cco-l", len + "px"); }
+          C.el.style.transform = "translate3d(" + f1(x) + "px," + f1(y) + "px,0)";
         }
       }
-      if (vis !== t.classList.contains("on")) t.classList.toggle("on", vis);
+      if (vis !== C.el.classList.contains("on")) C.el.classList.toggle("on", vis);
     });
   }
 
@@ -802,7 +870,7 @@
   }
   function overviewTick(p, W, H, b, topY) {
     if (!ov) return;
-    // one big line at a time: in once the positioning line has gone (main.js: out by 4.24), whole for most of the
+    // one big line at a time: in once the positioning line has gone (main.js: out by 4.15), whole for most of the
     // overview's stretch, out by 4.92, before the development line's workspace comes up (from 4.94)
     var oa = ss(4.3, 4.42, p) * (1 - ss(4.8, 4.92, p)), on = oa > 0.005;
     if (on !== ov.classList.contains("on")) { ov.classList.toggle("on", on); ov.setAttribute("aria-hidden", on ? "false" : "true"); }
@@ -941,9 +1009,9 @@
 
     overviewTick(p, W, H, b, phone ? 84 : tbH + 24);
 
-    // the sweep when the picture moves on to another line
+    // (the sweep when the picture moved on to another line is no longer drawn: the columns blur and slide in place, and
+    // a full-width line over the picture read as a seam)
     var fl = s.seq === "s" ? lineOfFrame(s.seqFrame) : null;
-    if (fl && lastLine && fl !== lastLine && !reduce && on) sweepT0 = now;
     if (fl) lastLine = fl;
 
     var active = null, AS = null;
@@ -956,7 +1024,10 @@
         A.vis = vis; A.el.classList.toggle("vis", vis);
         if (vis) { prepCards(A); startPlay(A); } else stopPlay(A);
       }
-      var act = on && S.lt >= 0.06 && S.lt <= 0.97;
+      // in place over the middle of the line's stretch; out (blurred, and the panel off to the side) near its ends
+      var chin = vis && S.lt >= 0.04 && S.lt <= 0.95;
+      if (chin !== A.chin) { A.chin = chin; A.el.classList.toggle("chin", chin); }
+      var act = on && S.lt >= 0.06 && S.lt <= 0.95;
       if (act !== A.on) {
         A.on = act; A.el.classList.toggle("on", act); A.el.setAttribute("aria-hidden", act ? "false" : "true");
         [].forEach.call(A.el.querySelectorAll("button"), function (bt) { bt.tabIndex = act ? 0 : -1; });
@@ -967,16 +1038,10 @@
       if (!vis) return;
       playTick(A, dt, now);
       // the column keeps one place and one height: from under the top bar (on phones, from under the picture) to the
-      // bottom of the screen. It rises a little as the line comes in and lifts as it goes; its blocks fade with that
+      // bottom of the screen; it never rises: it comes and goes in place (chin)
       var y1 = topY + (phone ? 8 : 22), hC = Math.round(Math.max(240, botY - y1));
       if (hC !== A.hC) { A.hC = hC; A.svw.style.setProperty("--svw-h", hC + "px"); }
-      var fin = ss(0.02, 0.1, S.lt), fout = ss(0.9, 0.99, S.lt);
-      A.svw.style.transform = "translate3d(0," + f1(y1 + (1 - fin) * (phone ? 36 : 54) - fout * 30) + "px,0)";
-      var al = Math.round(fin * (1 - fout) * 100) / 100;
-      if (al !== A.al) {
-        A.al = al;
-        A.blocks.forEach(function (el) { el.style.opacity = al >= 1 ? "" : String(al); el.style.visibility = al <= 0 ? "hidden" : ""; });
-      }
+      if (A.y1 !== y1) { A.y1 = y1; A.svw.style.transform = "translate3d(0," + f1(y1) + "px,0)"; }
     });
 
     rankTick(AS || { cur: 0, u: 0 }, W, H, b, colX, topY, !!active && active.id === "dev");

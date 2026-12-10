@@ -2,8 +2,10 @@
 // content: assets/js/overview-data.js). AEC PRISM is the chip in the middle; the phases stand in the four quarters,
 // each with its roles and, out from every role, its work as words on one trace (what has to be done -> what the AI
 // does -> what comes out). Every part has its place once and for all: choosing a chip only flies the view to it.
+// The first view has AEC PRISM and the four phases only; a phase chosen brings up its roles, their traces and rows.
 // The words on the traces show when a role is chosen; before that the traces are lines of light.
-// The board can be held with the left button and moved, at any zoom.
+// The board can be held with the left button and moved, at any zoom (not with a finger: that scrolls the page).
+// Back up a level: the button by the trail, a click on the board's empty space, or Escape.
 // The film behind is the page's own (main.js): this section is tall and its stage stays put; the film holds still for
 // that time (the .ovw-hold mark in the page) and turns on towards VISION afterwards.
 // The stage comes up as any content does: the title and the AEC PRISM logo, standing where AEC PRISM's chip will be.
@@ -19,8 +21,11 @@
   var pin = sec.querySelector(".ovw-pin"), scene = document.getElementById("ovwScene"), tiltEl = document.getElementById("ovwTilt"), world = document.getElementById("ovwWorld");
   var fx = document.getElementById("ovwFx"), g = fx.getContext("2d"), mini = document.getElementById("ovwMini"), mg = mini.getContext("2d");
   var crumb = document.getElementById("ovwCrumb"), hint = document.getElementById("ovwHint"), sheet = document.getElementById("ovwSheet"), legend = document.getElementById("ovwLegend");
+  var hd = sec.querySelector(".ovw-hd"), back = document.getElementById("ovwBack");
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var W = 0, H = 0, PH = false, DPR = 1, focus = null, en = false, vis = 0, shown = false, drag = null, dragged = false;
+  // SHEET: a role's work is shown as a sheet from the bottom (a phone, or a screen too narrow for its rows of work to
+  // stand on the board at a readable size; aim())
+  var W = 0, H = 0, PH = false, SHEET = false, DPR = 1, focus = null, en = false, vis = 0, shown = false, drag = null, dragged = false;
   var INK = "13,27,61", AMB = "240,166,74";
   // Each quarter has a colour of its own, from the site's palette and its near neighbours: amber for development (the
   // land), blue for design (the drawing), teal for building, violet for operations. Chips are tinted with it, traces
@@ -43,6 +48,9 @@
   var chips = [], links = [], rows = [], idx = 0, hover = null;
   function chip(key, parent, depth, cls, x, y, w, h, html, q) {
     var el = document.createElement("button"); el.type = "button"; el.className = "ov-n " + cls;
+    // (AEC PRISM's own chip is the board's middle, not a place to go: it takes no pointer (overview.css) and no focus,
+    // so a click on it is a click on the board, one level up; the way home is the trail's first step)
+    if (!depth) { el.tabIndex = -1; el.setAttribute("aria-hidden", "true"); }
     el.style.cssText = "left:" + (x - w / 2) + "px;top:" + (y - h / 2) + "px;width:" + w + "px;height:" + h + "px;--sd:" + (6 + (idx * 7 % 6) * 0.8) + "s;--fo:" + (-(idx * 1.37) % 9).toFixed(2) + "s";
     // (the package, from straight above: assets/img/chips; its marking is the page's own type, over it; a metal lid
     // has a glint of its own, .ov-gl, the size of the lid, which a light sweeping across it lights: glint())
@@ -133,43 +141,76 @@
 
   // ---- the view: where it looks and how close; it eases to wherever the chosen chip asks ----
   var cam = { x: 0, y: 0, z: 0.3 }, tgt = { x: 0, y: 0, z: 0.3 }, tilt = 8, tiltT = 8, ta = 0;
-  function frameBox(x0, y0, x1, y1) {
-    var top = PH ? 150 : 150, bot = PH ? 46 : 70, side = PH ? 14 : 70, bw = Math.abs(x1 - x0), bh = Math.abs(y1 - y0);
-    var z = Math.min((W - side * 2) / bw, (H - top - bot) / bh);
+  // The view that holds the board box (x0, y0)-(x1, y1) whole on the screen, clear of the title block above (top: its
+  // bottom, in screen px), the bottom line (bot) and the sides (side); the zoom it needs, without setting it (fit), or set
+  function fit(x0, y0, x1, y1, top, bot, side) { return Math.min((W - side * 2) / Math.abs(x1 - x0), (H - top - bot) / Math.abs(y1 - y0)); }
+  function frameBox(x0, y0, x1, y1, top, bot, side, zmax) {
+    var z = Math.min(zmax || 9, fit(x0, y0, x1, y1, top, bot, side));
     tgt.z = z; tgt.x = (x0 + x1) / 2; tgt.y = (y0 + y1) / 2 - (top - bot) / 2 / z;
   }
-  // k times closer than the frame just set, looking at board point (x, y) (kept clear of the title and the bottom line)
-  function closer(k, x, y) { tgt.z *= k; tgt.x = x; tgt.y = y - (150 - 70) / 2 / tgt.z; }
+  // where the title block ends (stage px): the view keeps below it (never more than a third of the screen, for a low one)
+  function hdTop() { return Math.min(hd.offsetTop + hd.offsetHeight + 14, H * 0.34); }
   function clampView() { var mx = EXT.x + 200, my = EXT.y + 200; tgt.x = Math.max(-mx, Math.min(mx, tgt.x)); tgt.y = Math.max(-my, Math.min(my, tgt.y)); }
+  // the roles of a phase: the box round their chips (board units)
+  function rolesBox(p) {
+    var b = [1e9, 1e9, -1e9, -1e9];
+    p.kids.forEach(function (r) { b[0] = Math.min(b[0], Math.abs(r.x) - r.w / 2); b[2] = Math.max(b[2], Math.abs(r.x) + r.w / 2); b[1] = Math.min(b[1], Math.abs(r.y) - r.h / 2); b[3] = Math.max(b[3], Math.abs(r.y) + r.h / 2); });
+    return b;
+  }
   function aim() {
-    var f = focus, d = f.depth;
-    // The whole board would be too small to read, so the first view is closer than that: AEC PRISM, the phases and the
-    // roles at a readable size, the far ends of the rows and the outer roles running off the screen (the board can be
-    // dragged). A phase is framed the same way, a little closer than its whole quarter.
-    if (d === 0) { if (PH) frameBox(-800, -560, 800, 560); else { frameBox(-EXT.x - 40, -EXT.y, EXT.x + 40, EXT.y); closer(1.6, 0, 0); } tiltT = PH ? 3 : 8; }
-    else if (d === 1) { if (PH) frameBox(f.sx * 400, f.sy * 40, f.sx * 1420, f.sy * f.far); else { frameBox(f.sx * 360, f.sy * 30, f.sx * (f.wide + 40), f.sy * f.far); closer(1.3, f.sx * 1180, f.sy * (f.far * 0.5 + 40)); } tiltT = PH ? 2 : 5; }
-    else if (PH) { tgt.z = 0.92; tgt.x = f.x; tgt.y = f.y + (H * 0.5 - 220) / tgt.z; tiltT = 0; }
-    else { var e = 0; f.rows.forEach(function (r) { e = Math.max(e, r.end); }); frameBox(f.x - f.sx * 220, f.y - 210, f.sx * (e + 60), f.y + 190); tiltT = 0; }
+    var f = focus, d = f.depth, top = hdTop(), bot = PH ? 74 : 70, side = PH ? 14 : 48;
+    SHEET = false;
+    // The first view: AEC PRISM and the four phases, whole (their roles come up when a phase is chosen)
+    if (d === 0) { frameBox(-790, -555, 790, 555, top, bot, side); tiltT = PH ? 3 : 8; }
+    // A phase: its chip and its roles, whole (on a phone the roles only, to keep their names large enough); the rows
+    // of work run on past the screen as lines (their words come with the role)
+    else if (d === 1) {
+      // (a role's package reaches 42 past its chip, above and below: its leads)
+      var b = rolesBox(f), x0 = PH ? b[0] - 14 : Math.abs(f.x) - f.w / 2 - 20, y0 = (PH ? b[1] : Math.min(b[1], Math.abs(f.y) - f.h / 2)) - 46;
+      frameBox(f.sx * x0, f.sy * y0, f.sx * (b[2] + (PH ? 14 : 60)), f.sy * (b[3] + 46), top, bot, side);
+      tiltT = PH ? 2 : 5;
+    }
+    // A role: the chip and the whole of its rows of work (the words to the far end), 64 px clear all round. When that
+    // would make the words too small to read (under about 13 px) its work comes up as a sheet instead, as on a phone.
+    else {
+      var e = 0, ya = f.y - f.h / 2, yb = f.y + f.h / 2;
+      f.rows.forEach(function (r) { e = Math.max(e, r.end); ya = Math.min(ya, r.y - 34); yb = Math.max(yb, r.y + 14); });
+      // (below: the legend's line; on the left half the small map's corner too, which the rows would run under)
+      var X0 = f.sx * (Math.abs(f.x) - f.w / 2), X1 = f.sx * e, T = Math.max(top, 64), B = f.sx < 0 ? 170 : 94;
+      SHEET = PH || fit(X0, ya, X1, yb, T, B, 64) < 0.8;
+      // (the chip between the title block and the sheet, which takes the lower two thirds: overview.css)
+      if (SHEET) { tgt.z = 0.92; tgt.x = f.x; tgt.y = f.y + (H * 0.5 - (top + H * 0.34) / 2) / tgt.z; }
+      else frameBox(X0, ya, X1, yb, T, B, 64, 1.15);
+      tiltT = 0;
+    }
+    // (the chips' names keep a readable size on the screen however far out the view is: overview.css, --ovz)
+    world.style.setProperty("--ovz", tgt.z.toFixed(4));
   }
 
   function render() {
+    // the title block: whole on the first view; once in, only the way back (the button, the trail), so it keeps out of
+    // the board's way (aim() keeps the view below it)
+    hd.classList.toggle("deep", focus.depth > 0);
+    back.textContent = tr("← 上一層");
     aim();
     var path = [];
     for (var p = focus; p; p = p.parent) path.push(p);
     chips.forEach(function (n) { n.el.classList.toggle("cur", n === focus && n.depth > 0); });
     links.forEach(function (l) { l.path = (path.indexOf(l.b) >= 0 && path.indexOf(l.a) >= 0) || (!!l.row && l.row.role === focus); });
     scene.classList.toggle("top", focus.depth === 0);
-    mini.classList.toggle("on", focus.depth > 0); legend.classList.toggle("on", focus.depth === 2);
+    mini.classList.toggle("on", focus.depth > 0); legend.classList.toggle("on", focus.depth === 2 && !SHEET);
     crumb.innerHTML = "";
     path.slice().reverse().forEach(function (n) {
       var li = document.createElement("li"), b = document.createElement("button");
       b.type = "button"; b.textContent = tr(n.key); b.addEventListener("click", function () { go(n); });
       li.appendChild(b); crumb.appendChild(li);
     });
-    hint.textContent = tr(focus.depth === 0 ? "點晶片放大・拖曳移動" : PH ? (focus.depth === 1 ? "點一個角色看他的工作；點空白處退回全圖。" : "點空白處退回上一層。")
-      : focus.depth === 1 ? "點角色看他的工作；按住左鍵拖動，點空白處退回。" : "按住左鍵拖動；點空白處退回上一層。");
-    // a phone: the role's work as a sheet from the bottom
-    if (PH && focus.depth === 2) {
+    // (dragging is the mouse's only: a finger scrolls the page)
+    hint.textContent = tr(focus.depth === 0 ? "點一個階段，看它的角色。"
+      : focus.depth === 1 ? (PH ? "點一個角色看他的工作；點空白處退回上一層。" : "點角色看他的工作；按住左鍵拖動，點空白處退回上一層。")
+      : SHEET ? "點空白處退回上一層。" : "按住左鍵拖動；點空白處退回上一層。");
+    // a phone (or a narrow screen): the role's work as a sheet from the bottom
+    if (SHEET && focus.depth === 2) {
       sheet.querySelector("h3").textContent = tr(focus.key); sheet.querySelector("p").textContent = tr(focus.parent.key) + " · " + focus.count + " " + tr(focus.unit);
       sheet.querySelector("ol").innerHTML = "";
       focus.rows.forEach(function (r, i) {
@@ -262,10 +303,14 @@
   function wid(l, z, k) { return Math.max(l.tier === 1 ? 2.2 : l.tier === 2 ? 1.5 : 0.9, l.lw * 4.6 * z * (k || 1)); }
   // How far forward each quarter is (EM: 1, or 0.5 when another quarter is pointed at or chosen) and how much more
   // (BO: 0..1, the one pointed at or chosen); eased each frame (flow())
-  var EM = [1, 1, 1, 1], BO = [0, 0, 0, 0], hotQ = -2;
+  // RV: how far a quarter's roles are up (0..1): the first view has the phases only, and a phase chosen brings up its
+  // roles, their traces and their rows of work (the other quarters' stay down)
+  var EM = [1, 1, 1, 1], BO = [0, 0, 0, 0], RV = [0, 0, 0, 0], hotQ = -2;
   function flow() {
     var h = hover && hover.depth && play.done ? hover.q : focus.depth ? focus.q : -1;
     for (var q = 0; q < 4; q++) {
+      RV[q] += ((focus.depth && focus.q === q ? 1 : 0) - RV[q]) * (reduce ? 1 : 0.14);
+      if (Math.abs(RV[q] - Math.round(RV[q])) < 0.003) RV[q] = Math.round(RV[q]);
       EM[q] += ((h < 0 || h === q ? 1 : 0.5) - EM[q]) * (reduce ? 1 : 0.12);
       BO[q] += ((h === q ? 1 : 0) - BO[q]) * (reduce ? 1 : 0.12);
     }
@@ -303,10 +348,10 @@
   function maskOf(l, e) {
     if (l.tier === 1) return;
     var lg = linkG(l, e);
-    if (lg <= 0 || !seen(l.pts, 40)) return;
+    if (lg <= 0 || RV[l.q] < 0.004 || !seen(l.pts, 40)) return;
     var w = Math.max(3, (l.row ? 17 : 21) * V.z);
     if (lg < 1) mc.setLineDash([lg * lens(l) * V.z, 1e6]);
-    mc.globalAlpha = EM[l.q]; mc.lineWidth = w; mc.strokeStyle = "rgb(" + l.col + ")"; poly(l.pts, 2.5 * V.z, 0, mc); mc.stroke();
+    mc.globalAlpha = EM[l.q] * RV[l.q]; mc.lineWidth = w; mc.strokeStyle = "rgb(" + l.col + ")"; poly(l.pts, 2.5 * V.z, 0, mc); mc.stroke();
     if (lg < 1) mc.setLineDash([]);
   }
   function mask(e) {
@@ -378,7 +423,7 @@
   var topEl = document.createElement("img"), topWash = document.createElement("i"), logo0 = document.createElement("img"), topK = "";
   topEl.className = "ovw-top"; topEl.alt = ""; topEl.decoding = "async";
   topWash.className = "ovw-topwash";
-  logo0.className = "ovw-logo0"; logo0.alt = ""; logo0.src = "assets/img/logo-mark.png";
+  logo0.className = "ovw-logo0 off"; logo0.alt = ""; logo0.src = "assets/img/logo-mark.png";
   pin.insertBefore(topWash, pin.firstChild); pin.insertBefore(topEl, topWash); pin.insertBefore(logo0, scene);
   function layoutTop() {
     var R = topRect(), L = R.logo, key = innerWidth + "x" + innerHeight + ":" + TOP.measured + TOP.standIn + ":" + L.x.toFixed(1) + "," + L.y.toFixed(1) + "," + L.w.toFixed(1);
@@ -497,7 +542,10 @@
     // building recedes under paper; once the board has begun, its own logo has taken over from the laid one
     var started = play.done || play.t0 >= 0;
     setVar("--ovw-top", TOP.standIn ? rv(q, -1, 0.4) * out : 0);
-    setVar("--ovw-logo0", started ? 0 : rv(q, -0.6, 0.4));
+    var l0 = started ? 0 : rv(q, -0.6, 0.4);
+    setVar("--ovw-logo0", l0);
+    // (out of the page altogether while it is not in sight: it is fixed to the window)
+    if ((l0 < 0.004) !== logo0.classList.contains("off")) logo0.classList.toggle("off", l0 < 0.004);
     // close to the stage letting go the view goes home to the whole board (once; a chip chosen or the board dragged),
     // so it leaves with the page whole
     if (q > X1 - 0.3) { if (!homed) { homed = true; go(root); } } else if (q < X1 - 0.4) homed = false;
@@ -532,7 +580,7 @@
     // it, so it is never cut across: the bands, in the stage's pixels, eased in as the edge comes onto the screen
     var EF = 90, ft = EF * c01(pr.top / EF), fb = pr.height + EF * (1 - c01((vh - pr.bottom) / EF));
     chips.forEach(function (n) {
-      var ca = n.depth ? chipA(n, e) : started ? 1 : 0, c0 = sy_(n.y - n.h / 2), c1 = sy_(n.y + n.h / 2);
+      var ca = n.depth ? chipA(n, e) * (n.depth === 2 ? RV[n.q] : 1) : started ? 1 : 0, c0 = sy_(n.y - n.h / 2), c1 = sy_(n.y + n.h / 2);
       // (AEC PRISM while it grows: its package is still round the logo, so the logo's box is what may meet the edge;
       // at first the view has the logo at its size on the building, and the whole chip's box would run off the screen)
       if (!n.depth && !play.done && logo) { c0 = sy_(-root.h / 2 + logo.y); c1 = sy_(-root.h / 2 + logo.y + logo.h); }
@@ -563,9 +611,9 @@
     [2, 1].forEach(function (tier) {
       links.forEach(function (l) {
         if (l.tier !== tier || !seen(l.pts, 30)) return;
-        var lg = linkG(l, e);
-        if (lg <= 0) return;
-        var em = EM[l.q], bo = BO[l.q], w = wid(l, z, 1 + 0.18 * bo), a = em * (l.quiet ? 0.9 : 1);
+        var lg = linkG(l, e), up = tier === 1 ? 1 : RV[l.q];
+        if (lg <= 0 || up < 0.004) return;
+        var em = EM[l.q] * up, bo = BO[l.q], w = wid(l, z, 1 + 0.18 * bo), a = em * (l.quiet ? 0.9 : 1);
         trace(l.pts, w, a, 0, lg < 1 ? [lg * lens(l) * z, 1e6] : null, look(l));
         if (lg < 1) return;
         // the ends: bare copper pads (the bus's gold)
@@ -583,8 +631,8 @@
     rows.forEach(function (rw) {
       var l = rw.link, c = rw.cuts; if (!c) return;
       var xa = sx_(rw.sx * c[0]), xb = sx_(rw.sx * c[3]), y = sy_(rw.y);
-      if (Math.max(xa, xb) < -60 || Math.min(xa, xb) > W + 60 || y < -40 || y > H + 40) return;
-      var hot = rw.role === focus, em = EM[l.q], bo = BO[l.q], lw = Math.max(0.9, (hot ? 3.4 : 2.8) * z * (1 + 0.15 * bo)), col = l.col, st = hot ? STR_HOT : STR, dk = deep(col), ga = em;
+      if (RV[l.q] < 0.004 || Math.max(xa, xb) < -60 || Math.min(xa, xb) > W + 60 || y < -40 || y > H + 40) return;
+      var hot = rw.role === focus, em = EM[l.q] * RV[l.q], bo = BO[l.q], lw = Math.max(0.9, (hot ? 3.4 : 2.8) * z * (1 + 0.15 * bo)), col = l.col, st = hot ? STR_HOT : STR, dk = deep(col), ga = em;
       // (tier 3: the phase's colour made light; the chosen role's rows in the full colour of tier 2)
       var C = hot ? T2[l.q] : T3[l.q];
       var lg = linkG(l, e);
@@ -658,9 +706,10 @@
   function go(n) { focus = n; render(); }
   function relang() { en = document.documentElement.lang === "en"; label(); measure(); render(); }
   scene.addEventListener("click", function () { if (playing()) return finish(); if (dragged) { dragged = false; return; } if (focus.parent) go(focus.parent); });
-  // holding the left button (or a finger, sideways) moves the board, at any zoom; a press that does not move is a click
+  // holding the left button moves the board, at any zoom; a press that does not move is a click. A finger does not
+  // move it: on a touch screen the board is in a scrolling page, and a finger there scrolls the page
   scene.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0 || playing()) return;
+    if (e.button !== 0 || e.pointerType === "touch" || playing()) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: tgt.x, cy: tgt.y, on: false }; dragged = false;
   });
   addEventListener("pointermove", function (e) {
@@ -673,12 +722,15 @@
   function drop(e) { if (drag && e.pointerId === drag.id) { drag = null; scene.classList.remove("drag"); } }
   addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
   document.getElementById("ovwSheetX").addEventListener("click", function () { if (focus.parent) go(focus.parent); });
+  back.addEventListener("click", function () { if (playing()) return finish(); if (focus.parent) go(focus.parent); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && shown && focus.parent) go(focus.parent); });
   addEventListener("resize", function () { size(); render(); });
   // the page's language (main.js sets it on <html>)
   if (window.MutationObserver) new MutationObserver(relang).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   // for testing: PRISM_OVERVIEW.go("開發") or .go("開發", "建築師") or .go(); .freeze(1.4) / .freeze(null)
-  window.PRISM_OVERVIEW = { go: function (p, r) { var a = root.kids.filter(function (k) { return k.key === p; })[0]; var b = a && r ? a.kids.filter(function (k) { return k.key === r; })[0] : null; go(b || a || root); }, state: function () { return { depth: focus.depth, vis: +vis.toFixed(3), z: +cam.z.toFixed(3), words: +ta.toFixed(2), grown: play.done ? DUR : play.t0 < 0 ? 0 : +Math.min(DUR, play.freeze !== null ? play.freeze : (performance.now() - play.t0) / 1000).toFixed(2), done: play.done }; },
+  window.PRISM_OVERVIEW = { go: function (p, r) { var a = root.kids.filter(function (k) { return k.key === p; })[0]; var b = a && r ? a.kids.filter(function (k) { return k.key === r; })[0] : null; go(b || a || root); }, state: function () { return { depth: focus.depth, vis: +vis.toFixed(3), z: +cam.z.toFixed(3), words: +ta.toFixed(2), grown: play.done ? DUR : play.t0 < 0 ? 0 : +Math.min(DUR, play.freeze !== null ? play.freeze : (performance.now() - play.t0) / 1000).toFixed(2), done: play.done, sheet: SHEET }; },
+    // (for testing: the view straight to where it is going, without the easing)
+    snap: function () { cam.x = tgt.x; cam.y = tgt.y; cam.z = tgt.z; tilt = tiltT; ta = focus.depth === 2 ? 1 : 0; for (var q = 0; q < 4; q++) RV[q] = focus.depth && focus.q === q ? 1 : 0; },
     // (for testing: hold the growing at a time in seconds, or null to let it run)
     freeze: function (sec) { play.freeze = typeof sec === "number" ? sec : null; } };
 

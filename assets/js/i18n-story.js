@@ -1,7 +1,7 @@
 // Group B: English for the service-building animation. Loaded after i18n2.js.
 Object.assign(window.PRISM_EN, {
-  "pos.h": "We don't do traditional BIM.",
-  "pos.p": "Information that goes straight into decisions.",
+  "pos.h": "We don't do traditional BIM",
+  "pos.p": "Information that goes straight into decisions",
   "ph.pre": "Pre-design", "ph.con": "Construction", "ph.ops": "Operations",
 
   // the old step names: the step cards are gone, but the booking form's topic list still uses them
