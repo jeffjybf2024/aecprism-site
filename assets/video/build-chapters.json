@@ -1,0 +1,58 @@
+{
+  "w": 1600,
+  "h": 756,
+  "fps": 30,
+  "stories": [
+    {
+      "id": 4,
+      "src": "assets/video/build/build-4.mp4",
+      "dur": 31.234,
+      "end": [
+        27.534,
+        31.234
+      ],
+      "chapters": [
+        {
+          "key": "report",
+          "card": true,
+          "file": "施工.mp4",
+          "in": 2.267,
+          "out": 9.000,
+          "t0": 0.400,
+          "t1": 6.134,
+          "poster": "assets/video/build/p-4-report.jpg"
+        },
+        {
+          "key": "monthly",
+          "card": true,
+          "file": "施工.mp4",
+          "in": 11.433,
+          "out": 19.000,
+          "t0": 6.734,
+          "t1": 13.100,
+          "poster": "assets/video/build/p-4-monthly.jpg"
+        },
+        {
+          "key": "daily",
+          "card": true,
+          "file": "施工.mp4",
+          "in": 20.867,
+          "out": 28.000,
+          "t0": 13.700,
+          "t1": 19.634,
+          "poster": "assets/video/build/p-4-daily.jpg"
+        },
+        {
+          "key": "submittals",
+          "card": true,
+          "file": "施工.mp4",
+          "in": 29.100,
+          "out": 37.000,
+          "t0": 20.234,
+          "t1": 27.534,
+          "poster": "assets/video/build/p-4-submittals.jpg"
+        }
+      ]
+    }
+  ]
+}

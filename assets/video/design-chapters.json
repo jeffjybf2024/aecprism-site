@@ -1,0 +1,119 @@
+{
+  "w": 1600,
+  "h": 756,
+  "fps": 30,
+  "stories": [
+    {
+      "id": 4,
+      "src": "assets/video/design/design-4.mp4",
+      "dur": 27.700,
+      "end": [
+        24.000,
+        27.700
+      ],
+      "chapters": [
+        {
+          "key": "eir",
+          "card": true,
+          "file": "規劃.mp4",
+          "in": 0.000,
+          "out": 9.500,
+          "t0": 0.400,
+          "t1": 8.900,
+          "poster": "assets/video/design/p-4-eir.jpg"
+        },
+        {
+          "key": "bep",
+          "card": true,
+          "file": "規劃.mp4",
+          "in": 17.233,
+          "out": 26.667,
+          "t0": 9.500,
+          "t1": 17.734,
+          "poster": "assets/video/design/p-4-bep.jpg"
+        },
+        {
+          "key": "midp",
+          "card": true,
+          "file": "規劃.mp4",
+          "in": 38.067,
+          "out": 44.333,
+          "t0": 18.334,
+          "t1": 24.000,
+          "poster": "assets/video/design/p-4-midp.jpg"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "src": "assets/video/design/design-5.mp4",
+      "dur": 45.500,
+      "end": [
+        41.800,
+        45.500
+      ],
+      "chapters": [
+        {
+          "key": "models",
+          "card": true,
+          "file": "協調.mp4",
+          "in": 0.000,
+          "out": 4.667,
+          "t0": 0.400,
+          "t1": 4.067,
+          "poster": "assets/video/design/p-5-models.jpg"
+        },
+        {
+          "key": "federated",
+          "card": true,
+          "file": "協調.mp4",
+          "in": 5.433,
+          "out": 12.333,
+          "t0": 4.667,
+          "t1": 10.367,
+          "poster": "assets/video/design/p-5-federated.jpg"
+        },
+        {
+          "key": "clashes",
+          "card": true,
+          "file": "協調.mp4",
+          "in": 14.067,
+          "out": 22.000,
+          "t0": 10.967,
+          "t1": 17.700,
+          "poster": "assets/video/design/p-5-clashes.jpg"
+        },
+        {
+          "key": "qa",
+          "card": true,
+          "file": "協調.mp4",
+          "in": 26.233,
+          "out": 35.333,
+          "t0": 18.300,
+          "t1": 26.200,
+          "poster": "assets/video/design/p-5-qa.jpg"
+        },
+        {
+          "key": "meeting",
+          "card": true,
+          "file": "協調.mp4",
+          "in": 37.200,
+          "out": 46.333,
+          "t0": 26.800,
+          "t1": 34.734,
+          "poster": "assets/video/design/p-5-meeting.jpg"
+        },
+        {
+          "key": "rfi",
+          "card": true,
+          "file": "協調.mp4",
+          "in": 48.433,
+          "out": 55.500,
+          "t0": 35.334,
+          "t1": 41.800,
+          "poster": "assets/video/design/p-5-rfi.jpg"
+        }
+      ]
+    }
+  ]
+}

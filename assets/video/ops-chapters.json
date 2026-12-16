@@ -1,0 +1,48 @@
+{
+  "w": 1600,
+  "h": 756,
+  "fps": 30,
+  "stories": [
+    {
+      "id": 4,
+      "src": "assets/video/ops/ops-4.mp4",
+      "dur": 20.267,
+      "end": [
+        16.567,
+        20.267
+      ],
+      "chapters": [
+        {
+          "key": "asbuilt",
+          "card": true,
+          "file": "維運.mp4",
+          "in": 2.333,
+          "out": 9.000,
+          "t0": 0.400,
+          "t1": 6.067,
+          "poster": "assets/video/ops/p-4-asbuilt.jpg"
+        },
+        {
+          "key": "drawings",
+          "card": true,
+          "file": "維運.mp4",
+          "in": 10.000,
+          "out": 15.000,
+          "t0": 6.667,
+          "t1": 10.467,
+          "poster": "assets/video/ops/p-4-drawings.jpg"
+        },
+        {
+          "key": "assets",
+          "card": true,
+          "file": "維運.mp4",
+          "in": 15.900,
+          "out": 22.000,
+          "t0": 11.067,
+          "t1": 16.567,
+          "poster": "assets/video/ops/p-4-assets.jpg"
+        }
+      ]
+    }
+  ]
+}

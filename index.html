@@ -11,11 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=49">
 <link rel="stylesheet" href="assets/css/story.css?v=16">
-<link rel="stylesheet" href="assets/css/services.css?v=11">
+<link rel="stylesheet" href="assets/css/services.css?v=12">
 <link rel="stylesheet" href="assets/css/more.css?v=10">
 <link rel="stylesheet" href="assets/css/overview.css?v=9">
 <link rel="stylesheet" href="assets/css/earth.css?v=12">
-<link rel="stylesheet" href="assets/css/chapters.css?v=1">
+<link rel="stylesheet" href="assets/css/chapters.css?v=2">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><canvas class="gl" id="gl"></canvas><canvas class="gl" id="gl3"></canvas><div class="veil" id="veil"><i class="vf"></i><i class="vl"></i><i class="vs"></i></div><div class="mlabels" id="mlabels"></div><div class="floortip mono" id="floorTip"></div><div class="earth-host" id="earthHost"></div></div>
@@ -158,19 +158,29 @@
         <div class="svw-hd"><p class="svw-k mono"><span data-i18n="svc.design.n">設計</span><span>· SERVICES</span></p></div>
         <h3 class="svw-q" data-i18n="svc.design.q">這個方案過得了、蓋得出來、成本控得住嗎？</h3>
         <p class="svw-for"><small class="mono" data-i18n="svc.for">對象</small><span data-i18n="svc.design.for">建築師、業主設計管理</span></p>
-        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／3</small></button></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
-          <span class="svw-asks" hidden><span data-i18n="svc.design.ask1">檢討這個方案的法規和日照</span><span data-i18n="svc.design.ask2">這個方案的造價還能怎麼省？</span><span data-i18n="svc.design.ask3">結構和機電有沒有衝突？</span></span></div>
+        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><span class="svw-pill"><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／5</small></button><button class="svw-pause" type="button" tabindex="-1" aria-pressed="false"><i aria-hidden="true"></i><span class="vh" data-i18n="svc.pause">暫停自動換題</span></button></span></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
+          <span class="svw-asks" hidden><span data-i18n="svc.design.ask1">檢討這個方案的法規和日照</span><span data-i18n="svc.design.ask2">這個方案的造價還能怎麼省？</span><span data-i18n="svc.design.ask3">結構和機電有沒有衝突？</span><span data-i18n="svc.design.ask4">招標要用的 EIR、BEP 和交付計畫，幫我寫出來</span><span data-i18n="svc.design.ask5">把三個專業的模型合起來，碰撞和要問的事整理好</span></span></div>
         <div class="svw-ai">
           <p class="svw-ai-k mono"><b>AEC PRISM</b><span class="svw-call"></span><span class="svw-st"></span></p>
           <div class="svw-body" tabindex="-1">
-          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m1">法規檢討</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m2">日照風場模擬</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m3">衝突檢查</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m4">數量概算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m5">BEP</b><small></small></span><em></em></li></ul>
+          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m1">法規檢討</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m2">日照風場模擬</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m3">衝突檢查</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m4">數量概算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m5">BEP</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m6">資訊需求</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m7">交付計畫</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m8">模型整合</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m9">模型檢核</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m10">會議紀錄</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.design.m11">工程釋疑</b><small></small></span><em></em></li></ul>
           <div class="svw-ans"></div>
           <div class="svw-out"><p class="svw-out-k mono" data-i18n="svc.c3">你拿到</p><div class="svw-cards">
             <button class="svw-card" type="button" tabindex="-1" data-k="0"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.r1">法規檢討表</b><small data-i18n="svc.design.r1s">退縮、高度、容積 18 條</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="1"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.r2">日照與陰影分析</b><small data-i18n="svc.design.r2s">北側鄰地冬至日照 2.6 小時</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="2"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.r3">衝突檢查報告</b><small data-i18n="svc.design.r3s">23 處結構與管線衝突</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="3"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.r4">概算</b><small data-i18n="svc.design.r4s">每坪 18.6 萬，可再省 4%</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="eir"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.eir">業主資訊需求（EIR）</b><small data-i18n="svc.design.c.eir.s">各專業的發展程度與交付格式，檢核後發行</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="bep"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.bep">BIM 執行計畫書（BEP）</b><small data-i18n="svc.design.c.bep.s">組織、BIM 應用與時程，必要規則全部通過</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="midp"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.midp">總資訊交付計畫（MIDP）</b><small data-i18n="svc.design.c.midp.s">8 項主要交付成果，排到 2027 年 4 月</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="models"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.models">設計模型</b><small data-i18n="svc.design.c.models.s">建築、結構、機電 3 個模型</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="federated"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.federated">聯合模型</b><small data-i18n="svc.design.c.federated.s">三專業共用基準點，標出 24 處碰撞</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="clashes"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.clashes">碰撞檢討</b><small data-i18n="svc.design.c.clashes.s">24 處碰撞，各有負責人和處理方案</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="qa"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.qa">模型檢核報告</b><small data-i18n="svc.design.c.qa.s">8 項檢核：5 項通過、1 項未通過</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="meeting"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.meeting">協調會議紀錄</b><small data-i18n="svc.design.c.meeting.s">第 3 次協調會議，決議 4 項</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="5" data-ch="rfi"><canvas aria-hidden="true"></canvas><b data-i18n="svc.design.c.rfi">工程釋疑（RFI）</b><small data-i18n="svc.design.c.rfi.s">B1 梁下風管淨高，附依據圖說</small></button>
           </div></div>
+          <p class="svw-note" data-i18n="svc.doc.note">示範案例為虛構專案，畫面中的公司與人名已模糊處理。</p>
           </div>
         </div>
       </div>
@@ -181,18 +191,23 @@
         <div class="svw-hd"><p class="svw-k mono"><span data-i18n="svc.build.n">營造</span><span>· SERVICES</span></p></div>
         <h3 class="svw-q" data-i18n="svc.build.q">進度落後沒？做得跟圖一樣嗎？這期該付多少？</h3>
         <p class="svw-for"><small class="mono" data-i18n="svc.for">對象</small><span data-i18n="svc.build.for">營造廠、業主工務</span></p>
-        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／3</small></button></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
-          <span class="svw-asks" hidden><span data-i18n="svc.build.ask1">這個月進度有沒有落後？</span><span data-i18n="svc.build.ask2">現場做得跟圖一樣嗎？</span><span data-i18n="svc.build.ask3">這期該付多少？</span></span></div>
+        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><span class="svw-pill"><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／4</small></button><button class="svw-pause" type="button" tabindex="-1" aria-pressed="false"><i aria-hidden="true"></i><span class="vh" data-i18n="svc.pause">暫停自動換題</span></button></span></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
+          <span class="svw-asks" hidden><span data-i18n="svc.build.ask1">這個月進度有沒有落後？</span><span data-i18n="svc.build.ask2">現場做得跟圖一樣嗎？</span><span data-i18n="svc.build.ask3">這期該付多少？</span><span data-i18n="svc.build.ask4">這個月的成果報告、月報、日誌和送審，幫我整理好</span></span></div>
         <div class="svw-ai">
           <p class="svw-ai-k mono"><b>AEC PRISM</b><span class="svw-call"></span><span class="svw-st"></span></p>
           <div class="svw-body" tabindex="-1">
-          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m1">掃描比對</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m2">進度追蹤</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m3">計價試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m4">工作日誌</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m5">審查意見回覆</b><small></small></span><em></em></li></ul>
+          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m1">掃描比對</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m2">進度追蹤</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m3">計價試算</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m4">工作日誌</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m5">審查意見回覆</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m6">成果報告</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m7">工作月報</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.build.m8">送審管制</b><small></small></span><em></em></li></ul>
           <div class="svw-ans"></div>
           <div class="svw-out"><p class="svw-out-k mono" data-i18n="svc.c3">你拿到</p><div class="svw-cards">
             <button class="svw-card" type="button" tabindex="-1" data-k="0"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.r1">品質報告</b><small data-i18n="svc.build.r1s">柱位偏移 18 mm · 6 處</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="1"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.r2">進度報告</b><small data-i18n="svc.build.r2s">7F 樓板落後 4 天</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="2"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.r3">計價報告</b><small data-i18n="svc.build.r3s">本期完成 62%</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="report"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.c.report">BIM 成果報告書</b><small data-i18n="svc.build.c.report.s">契約需求逐項對照，5 項中 4 項通過</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="monthly"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.c.monthly">工作月報</b><small data-i18n="svc.build.c.monthly.s">碰撞累計 24 項，協調會議 3 次</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="daily"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.c.daily">工作日誌</b><small data-i18n="svc.build.c.daily.s">11/16～11/22，本週合計 68 人時</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="submittals"><canvas aria-hidden="true"></canvas><b data-i18n="svc.build.c.submittals">送審管制表</b><small data-i18n="svc.build.c.submittals.s">38 項送審，退回的追到再送審</small></button>
           </div></div>
+          <p class="svw-note" data-i18n="svc.doc.note">示範案例為虛構專案，畫面中的公司與人名已模糊處理。</p>
           </div>
         </div>
       </div>
@@ -203,18 +218,22 @@
         <div class="svw-hd"><p class="svw-k mono"><span data-i18n="svc.ops.n">營運</span><span>· SERVICES</span></p></div>
         <h3 class="svw-q" data-i18n="svc.ops.q">設備什麼時候該修？營運成本怎麼壓？</h3>
         <p class="svw-for"><small class="mono" data-i18n="svc.for">對象</small><span data-i18n="svc.ops.for">業主、物管</span></p>
-        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／3</small></button></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
-          <span class="svw-asks" hidden><span data-i18n="svc.ops.ask1">排出明年的設備維護計畫</span><span data-i18n="svc.ops.ask2">哪些設備最該先換？</span><span data-i18n="svc.ops.ask3">營運成本可以怎麼壓？</span></span></div>
+        <div class="svw-ask"><div class="svw-top"><p class="svw-who mono" data-i18n="svc.you">你的團隊</p><span class="svw-pill"><button class="svw-swap" type="button" tabindex="-1"><span aria-hidden="true">⇄</span><span data-i18n="svc.try">換個需求</span><small>1／4</small></button><button class="svw-pause" type="button" tabindex="-1" aria-pressed="false"><i aria-hidden="true"></i><span class="vh" data-i18n="svc.pause">暫停自動換題</span></button></span></div><p class="svw-say"><span class="svw-typed"></span><i class="svw-caret" aria-hidden="true"></i></p>
+          <span class="svw-asks" hidden><span data-i18n="svc.ops.ask1">排出明年的設備維護計畫</span><span data-i18n="svc.ops.ask2">哪些設備最該先換？</span><span data-i18n="svc.ops.ask3">營運成本可以怎麼壓？</span><span data-i18n="svc.ops.ask4">點交要的竣工模型、竣工圖和設備清冊，幫我備齊</span></span></div>
         <div class="svw-ai">
           <p class="svw-ai-k mono"><b>AEC PRISM</b><span class="svw-call"></span><span class="svw-st"></span></p>
           <div class="svw-body" tabindex="-1">
-          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m1">竣工資料彙整</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m2">設備履歷</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m3">維護排程</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m4">優先順序</b><small></small></span><em></em></li></ul>
+          <ul class="svw-mem"><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m1">竣工資料彙整</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m2">設備履歷</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m3">維護排程</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m4">優先順序</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m5">竣工模型比對</b><small></small></span><em></em></li><li><i></i><span class="svw-mn"><b data-i18n="svc.ops.m6">竣工圖說</b><small></small></span><em></em></li></ul>
           <div class="svw-ans"></div>
           <div class="svw-out"><p class="svw-out-k mono" data-i18n="svc.c3">你拿到</p><div class="svw-cards">
             <button class="svw-card" type="button" tabindex="-1" data-k="0"><canvas aria-hidden="true"></canvas><b data-i18n="svc.ops.r1">設備履歷</b><small data-i18n="svc.ops.r1s">312 台設備</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="1"><canvas aria-hidden="true"></canvas><b data-i18n="svc.ops.r2">維護排程</b><small data-i18n="svc.ops.r2s">CH-2 · 第 3 週保養</small></button>
             <button class="svw-card" type="button" tabindex="-1" data-k="2"><canvas aria-hidden="true"></canvas><b data-i18n="svc.ops.r3">物業管理報表</b><small data-i18n="svc.ops.r3s">12 項優先更新</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="asbuilt"><canvas aria-hidden="true"></canvas><b data-i18n="svc.ops.c.asbuilt">竣工模型</b><small data-i18n="svc.ops.c.asbuilt.s">對照現場點雲，4 項變更中 3 項已反映</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="drawings"><canvas aria-hidden="true"></canvas><b data-i18n="svc.ops.c.drawings">竣工圖說</b><small data-i18n="svc.ops.c.drawings.s">12 張結構竣工圖，逐張核定</small></button>
+            <button class="svw-card" type="button" tabindex="-1" data-st="4" data-ch="assets"><canvas aria-hidden="true"></canvas><b data-i18n="svc.ops.c.assets">資產移交清冊</b><small data-i18n="svc.ops.c.assets.s">126 項設備，連同維運文件移交</small></button>
           </div></div>
+          <p class="svw-note" data-i18n="svc.doc.note">示範案例為虛構專案，畫面中的公司與人名已模糊處理。</p>
           </div>
         </div>
       </div>
@@ -253,7 +272,9 @@
         <article class="svx-p" data-line="design" hidden>
           <p class="svx-tag mono"><span>02</span><span data-i18n="svc.design.for">建築師、業主設計管理</span></p>
           <h3 class="svx-h" data-i18n="svc.design.n">設計</h3>
+          <h3 class="svx-h svx-hp" hidden></h3>
           <p class="svx-q" data-i18n="svc.design.q">這個方案過得了、蓋得出來、成本控得住嗎？</p>
+          <p class="svx-q svx-ask" hidden></p>
           <ol class="svx-steps">
             <li><button type="button" data-k="0"><span class="mono">1</span><span data-i18n="svc.design.s1">你的團隊提出設計方案，訂出要檢討的條件。</span></button></li>
             <li><button type="button" data-k="1"><span class="mono">2</span><span data-i18n="svc.design.s2">AI 成員做法規檢討：退縮、高度、容積，標出不符合的地方。</span></button></li>
@@ -261,12 +282,20 @@
             <li><button type="button" data-k="3"><span class="mono">4</span><span data-i18n="svc.design.s4">AI 成員做衝突檢查和數量概算，找出結構與管線衝突的位置，並整理 BEP。</span></button></li>
             <li><button type="button" data-k="4"><span class="mono">5</span><span data-i18n="svc.design.s5">你拿到法規檢討表、日照與陰影分析、衝突檢查報告和概算，決定是否往下發展。</span></button></li>
           </ol>
+          <!-- a request's story (a card of a later request): its point of view as the heading, the request, what the chapter on
+               screen shows; the line's heading, question and steps stay hidden then (services.js) -->
+          <p class="svx-chx" aria-live="polite" hidden><b></b><span></span></p>
+          <p class="svx-note" data-i18n="svc.doc.note" hidden>示範案例為虛構專案，畫面中的公司與人名已模糊處理。</p>
+          <span class="svx-povs" hidden><span data-n="4" data-i18n="svc.design.pov4">下個月就要招標，業主要的 EIR、BEP 和交付時程，這週要先寫出來。</span><span data-n="5" data-i18n="svc.design.pov5">三個專業的模型都進來了，週四協調會之前，要把碰撞整理好、該問的先問清楚。</span></span>
+          <span class="svx-ints" hidden><span data-k="eir" data-i18n="svc.design.c.eir.d">讀取契約、規範和圖說，依規則寫出各章，列出各專業的發展程度（LOD）和交付格式；必要規則檢核通過後發行。</span><span data-k="bep" data-i18n="svc.design.c.bep.d">依 EIR 寫出組織架構、權責分工、建置準則和 BIM 應用項目，逐項檢核契約引用、權責分工和交付時程是否一致。</span><span data-k="midp" data-i18n="svc.design.c.midp.d">8 項主要交付成果排成一張時程表：誰負責、什麼時候交、目前進行到哪裡。</span><span data-k="models" data-i18n="svc.design.c.models.d">建築、結構、機電 3 個設計模型的版本、發展程度、格式和上傳狀態；點選元件就看得到它的屬性。</span><span data-k="federated" data-i18n="svc.design.c.federated.d">三個專業模型在共用基準點合成一個聯合模型，碰撞的位置用紅色標出。</span><span data-k="clashes" data-i18n="svc.design.c.clashes.d">24 處碰撞逐項列出涉及的專業、負責人、嚴重程度和預計完成日，每一處寫下處理方案。</span><span data-k="qa" data-i18n="svc.design.c.qa.d">依 BEP 的檢核項目逐項檢查聯合模型，產出檢核成果報告書：通過、未通過、待處理一目了然。</span><span data-k="meeting" data-i18n="svc.design.c.meeting.d">每次協調會議的議題、決議、負責人和期限整理成紀錄，未完成的帶到下一次。</span><span data-k="rfi" data-i18n="svc.design.c.rfi.d">從碰撞的處理方案寫出釋疑單，附上依據的圖說、影響範圍和回覆期限。</span></span>
         </article>
         <!-- 建議稿待核 -->
         <article class="svx-p" data-line="build" hidden>
           <p class="svx-tag mono"><span>03</span><span data-i18n="svc.build.for">營造廠、業主工務</span></p>
           <h3 class="svx-h" data-i18n="svc.build.n">營造</h3>
+          <h3 class="svx-h svx-hp" hidden></h3>
           <p class="svx-q" data-i18n="svc.build.q">進度落後沒？做得跟圖一樣嗎？這期該付多少？</p>
+          <p class="svx-q svx-ask" hidden></p>
           <ol class="svx-steps">
             <li><button type="button" data-k="0"><span class="mono">1</span><span data-i18n="svc.build.s1">你的團隊訂出要追蹤的工項、進度基準和計價規則。</span></button></li>
             <li><button type="button" data-k="1"><span class="mono">2</span><span data-i18n="svc.build.s2">AI 成員把現場掃描和模型比對，標出和圖面不一致的地方。</span></button></li>
@@ -274,12 +303,20 @@
             <li><button type="button" data-k="3"><span class="mono">4</span><span data-i18n="svc.build.s4">AI 成員依完成比例試算本期計價，並整理工作日誌和審查意見回覆。</span></button></li>
             <li><button type="button" data-k="4"><span class="mono">5</span><span data-i18n="svc.build.s5">你拿到品質、進度、計價三份報告和例行文件，決定趕工、修正和付款。</span></button></li>
           </ol>
+          <!-- a request's story (a card of a later request): its point of view as the heading, the request, what the chapter on
+               screen shows; the line's heading, question and steps stay hidden then (services.js) -->
+          <p class="svx-chx" aria-live="polite" hidden><b></b><span></span></p>
+          <p class="svx-note" data-i18n="svc.doc.note" hidden>示範案例為虛構專案，畫面中的公司與人名已模糊處理。</p>
+          <span class="svx-povs" hidden><span data-n="4" data-i18n="svc.build.pov4">月底了，月報、成果報告和送審管制都要交，退回的送審也得一項項追。</span></span>
+          <span class="svx-ints" hidden><span data-k="report" data-i18n="svc.build.c.report.d">依契約需求逐項列出結果和佐證，還待處理的項目一眼就看得到。</span><span data-k="monthly" data-i18n="svc.build.c.monthly.d">當月的工作日誌合併成月報，碰撞、協調會議和釋疑的進度一起整理進去，佐證的日期也逐一檢核。</span><span data-k="daily" data-i18n="svc.build.c.daily.d">每天的建模工作、樓層區域、會議、送審和投入人時，一週整理成一張表。</span><span data-k="submittals" data-i18n="svc.build.c.submittals.d">每項送審的日期、審核結果和審查意見；退回修正的項目一路追到再送審。</span></span>
         </article>
         <!-- 建議稿待核 -->
         <article class="svx-p" data-line="ops" hidden>
           <p class="svx-tag mono"><span>04</span><span data-i18n="svc.ops.for">業主、物管</span></p>
           <h3 class="svx-h" data-i18n="svc.ops.n">營運</h3>
+          <h3 class="svx-h svx-hp" hidden></h3>
           <p class="svx-q" data-i18n="svc.ops.q">設備什麼時候該修？營運成本怎麼壓？</p>
+          <p class="svx-q svx-ask" hidden></p>
           <ol class="svx-steps">
             <li><button type="button" data-k="0"><span class="mono">1</span><span data-i18n="svc.ops.s1">你的團隊匯入竣工資料，訂出要管理的設備範圍。</span></button></li>
             <li><button type="button" data-k="1"><span class="mono">2</span><span data-i18n="svc.ops.s2">AI 成員整理設備履歷，把每台設備對到建築裡的位置。</span></button></li>
@@ -287,6 +324,12 @@
             <li><button type="button" data-k="3"><span class="mono">4</span><span data-i18n="svc.ops.s4">AI 成員依風險和成本排出維修與更新的優先順序。</span></button></li>
             <li><button type="button" data-k="4"><span class="mono">5</span><span data-i18n="svc.ops.s5">你拿到設備與物業管理報表，決定維修順序和預算。</span></button></li>
           </ol>
+          <!-- a request's story (a card of a later request): its point of view as the heading, the request, what the chapter on
+               screen shows; the line's heading, question and steps stay hidden then (services.js) -->
+          <p class="svx-chx" aria-live="polite" hidden><b></b><span></span></p>
+          <p class="svx-note" data-i18n="svc.doc.note" hidden>示範案例為虛構專案，畫面中的公司與人名已模糊處理。</p>
+          <span class="svx-povs" hidden><span data-n="4" data-i18n="svc.ops.pov4">下個月點交，管理單位要竣工模型、竣工圖和每台設備的資料。</span></span>
+          <span class="svx-ints" hidden><span data-k="asbuilt" data-i18n="svc.ops.c.asbuilt.d">現場掃描的點雲對照竣工模型，施工中的每項變更逐一確認已經反映在模型上。</span><span data-k="drawings" data-i18n="svc.ops.c.drawings.d">竣工圖說逐張核定、蓋上竣工章，和竣工模型對得起來。</span><span data-k="assets" data-i18n="svc.ops.c.assets.d">每台設備的編號、位置、模型元件和送審紀錄整理成清冊，連同操作維護手冊、保固書等文件一起移交。</span></span>
         </article>
         <a class="btn svx-cta" href="#contact" data-i18n="svc.cta">聊聊這條服務線 →</a>
       </div>
@@ -469,15 +512,15 @@
 <script src="assets/js/i18n2.js?v=15"></script>
 <script src="assets/js/i18n-story.js?v=6"></script>
 <script src="assets/js/i18n-more.js?v=7"></script>
-<script src="assets/js/i18n-services.js?v=17"></script>
+<script src="assets/js/i18n-services.js?v=18"></script>
 <script src="assets/js/intro.js?v=3"></script>
 <script src="assets/vendor/three.min.js"></script>
 <script src="assets/js/model.js?v=19"></script>
 <script src="assets/js/film3d.js?v=16"></script>
 <script src="assets/js/main.js?v=54"></script>
 <script src="assets/js/chapters.js?v=1"></script>
-<script src="assets/js/services-data.js?v=6"></script>
-<script src="assets/js/services.js?v=12"></script>
+<script src="assets/js/services-data.js?v=7"></script>
+<script src="assets/js/services.js?v=13"></script>
 <script src="assets/js/metrics.js?v=5"></script>
 <script src="assets/js/overview-data.js?v=4"></script>
 <script src="assets/js/overview.js?v=10"></script>

@@ -6,7 +6,8 @@
 // streams out under them (assets/js/services-data.js: a conclusion, findings, a small table, a recommendation), then
 // the documents you receive as cards (each opens the line's pop-up: the storyboard, or assets/video/svc-<line>.mp4).
 // The panel keeps one height and scrolls inside (it follows the stream until the visitor moves it); after a pause the
-// next of the line's requests plays (three each, six on the development line), or at the small switch in the bubble.
+// next of the line's requests plays (six on the development line, five on design, four on construction and operations:
+// the later ones are stories, cards and all), or at the small switch in the bubble.
 // The scene reacts on a canvas over the left, by the play and not by the scroll: a pale scan band over the building
 // (or the lots) while the members work, a faint grid and a few data points on it, a leader from the member at work to
 // the object it is about, corner brackets once the conclusion is out, a thin sweep from top to bottom when the line
@@ -36,47 +37,49 @@
   // per line: the object each AI team member's work is about (an id of manifest.services.anchors; "rank1": the
   // first-ranked lot), the storyboard frames the documents' pictures are cut from
   // (development: ten members, six requests; its cards are the chapters of each request's story video, with a poster
-  // of their own, and a plain placeholder when one is missing)
+  // of their own, and a plain placeholder when one is missing. Design, construction and operations: their first three
+  // requests keep the storyboard pictures, the requests after them are stories like development's, cards and all)
   var CFG = {
     dev: { mem: ["rank1", "site", null, "massing", null, null, null, null, null, null],
       // the lots' ranks for each request (all three are on screen while they are ranked, R2's frames 57-70); the
       // ranks are drawn on the scene only for the requests that rank sites (ranked), as a rank alone, never a score
       rank: [["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"], ["lot-a", "lot-b", "lot-c"]],
       ranked: [0, 5] },
-    design: { mem: ["height", "sun", "clash", null, null], shots: [117, 123, 129, 135] },
-    build: { mem: ["deviation", "progress", "billing", null, null], shots: [147, 153, 158] },
-    ops: { mem: [null, "equipment-b", "equipment-a", "priority"], shots: [178, 183, 188] }
+    design: { mem: ["height", "sun", "clash", null, null, null, null, null, null, null, null], shots: [117, 123, 129, 135] },
+    build: { mem: ["deviation", "progress", "billing", null, null, null, null, null], shots: [147, 153, 158] },
+    ops: { mem: [null, "equipment-b", "equipment-a", "priority", null, null], shots: [178, 183, 188] }
   };
   var LOT = 43; // half the side of a lot (m)
-  // development's story videos: each chapter's place in its request's video and its poster
-  // (assets/video/dev-chapters.json; without it the cards and the pop-up's stills still work)
-  var CHAPTERS_URL = "assets/video/dev-chapters.json", CH = null, chWait = null;
-  function loadChapters(cb) {
-    if (CH || !window.fetch) { cb(CH); return; }
-    if (!chWait) chWait = fetch(CHAPTERS_URL, { cache: "no-cache" })
+  // a line's story videos: each chapter's place in its request's video and its poster
+  // (assets/video/<line>-chapters.json; without it the cards and the pop-up's stills still work)
+  var CH = {}, chWait = {};
+  function loadChapters(line, cb) {
+    if (CH[line] || !window.fetch) { cb(CH[line] || null); return; }
+    if (!chWait[line]) chWait[line] = fetch("assets/video/" + line + "-chapters.json", { cache: "no-cache" })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (j) {
-        CH = j && Array.isArray(j.stories) ? j : null;
+        CH[line] = j && Array.isArray(j.stories) ? j : null;
         // the posters the list names (the cards guessed them by name until it was in)
-        if (CH && arts.dev) arts.dev.cards.forEach(function (c) {
-          var ch = chapterOf(+c.dataset.st, c.dataset.ch), im = c.querySelector(".svw-pic");
+        if (CH[line] && arts[line]) arts[line].cards.forEach(function (c) {
+          if (!c.dataset.st) return;
+          var ch = chapterOf(line, +c.dataset.st, c.dataset.ch), im = c.querySelector(".svw-pic");
           if (ch && ch.poster && im && im.getAttribute("src") !== ch.poster) { im.hidden = false; im.src = ch.poster; }
         });
-        return CH;
+        return CH[line];
       });
-    chWait.then(cb);
+    chWait[line].then(cb);
   }
-  function storyOf(n) {
+  function storyOf(line, n) {
     var S = null;
-    if (CH) CH.stories.forEach(function (s) { if (s && +s.id === n && Array.isArray(s.chapters)) S = s; });
+    if (CH[line]) CH[line].stories.forEach(function (s) { if (s && +s.id === n && Array.isArray(s.chapters)) S = s; });
     return S;
   }
-  function chapterOf(n, key) {
-    var S = storyOf(n), c = null;
+  function chapterOf(line, n, key) {
+    var S = storyOf(line, n), c = null;
     if (S) S.chapters.forEach(function (x) { if (x && x.key === key) c = x; });
     return c;
   }
-  function posterOf(n, key) { var c = chapterOf(n, key); return c && c.poster ? c.poster : "assets/video/dev/p-" + n + "-" + key + ".jpg"; }
+  function posterOf(line, n, key) { var c = chapterOf(line, n, key); return c && c.poster ? c.poster : "assets/video/" + line + "/p-" + n + "-" + key + ".jpg"; }
   // the play's pace (ms): the pause after the request is typed, a member starting after the one before and how long
   // it works, the pause before the answer, a character of the answer (Chinese says more in each), the pauses between
   // its units and its blocks, the documents coming up
@@ -177,9 +180,9 @@
         var im = document.createElement("img");
         im.className = "svw-pic"; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.setAttribute("aria-hidden", "true");
         im.onerror = function () { im.hidden = true; };
-        im.src = posterOf(+c.dataset.st, c.dataset.ch);
+        im.src = posterOf(id, +c.dataset.st, c.dataset.ch);
         c.insertBefore(im, c.firstChild);
-        c.addEventListener("click", function () { openStory(+c.dataset.st, c.dataset.ch, c); });
+        c.addEventListener("click", function () { openStory(id, +c.dataset.st, c.dataset.ch, c); });
       } else c.addEventListener("click", function () { openLine(id, c); });
     });
     // "⇄ another request": the next request (1/3 -> 2/3 -> 3/3 -> 1/3), or the one picked from the list; the one asked for stays up longer.
@@ -312,10 +315,13 @@
       t += g ? +g : nx && nx.parentNode !== u.parentNode ? BLOCK_GAP : UNIT_GAP;
     });
     T.docs = t; T.done = t + DOC_MS;
-    // the cards: a request with a story of its own (data-st) shows only its own, in order
-    var vi = 0;
+    // the cards: a request with a story of its own (data-st) shows only its own, in order; a request without one, the
+    // line's storyboard cards (the ones without data-st)
+    var vi = 0, story = A.cards.some(function (c) { return +c.dataset.st === A.opt + 1; });
+    A.svw.classList.toggle("st", story);
     A.cards.forEach(function (c, i) {
-      if (c.dataset.st) { var mine = +c.dataset.st === A.opt + 1; c.hidden = !mine; if (mine) c.style.setProperty("--i", vi++); }
+      var mine = c.dataset.st ? +c.dataset.st === A.opt + 1 : !story;
+      c.hidden = !mine; if (mine) c.style.setProperty("--i", vi++);
       c.classList.toggle("hl", !!R && R.docs.indexOf(i) >= 0);
     });
     menuText(A);
@@ -471,7 +477,7 @@
     var sv = svcM();
     if (A.prepped || !sv || typeof sv.pattern !== "string") return;
     A.prepped = true;
-    if (A.id === "dev") loadChapters(function () {}); // (the cards' posters, the pop-up's chapters)
+    if (A.cards.some(function (c) { return c.dataset.st; })) loadChapters(A.id, function () {}); // (the cards' posters, the pop-up's chapters)
     A.cards.forEach(function (c, i) {
       // (a story's card shows its poster, or a plain placeholder without one: never a picture of something else)
       if (c.dataset.st) return;
@@ -1185,38 +1191,39 @@
   });
   vid.addEventListener("seeked", function () { if (mode === "story") storyTick(); });
 
-  // ---------- development's stories: a card opens its request's story video at its own chapter ----------
+  // ---------- the stories: a card opens its request's story video at its own chapter ----------
   // The video carries its own captions and ending, so nothing is drawn over it. Under it: the request's point of view
   // as the heading, the request, and what the chapter on screen shows (it follows the video; the clicked card's
-  // chapter first). The timings are in assets/video/dev-chapters.json. Without the list or the video, the chapter's
+  // chapter first). The timings are in assets/video/<line>-chapters.json. Without the list or the video, the chapter's
   // poster stands still (and without the poster, nothing: a plain box)
-  var xStory = null, xHead = null, xAsk = null, xChx = null, xFade = 0;
-  function openStory(n, key, from) {
-    var A = arts.dev; if (!svx || !A) return;
+  var xStory = null, xHead = null, xAsk = null, xChx = null, xPanel = null, xFade = 0;
+  function openStory(line, n, key, from) {
+    var A = arts[line]; if (!svx || !A) return;
     var cards = A.cards.filter(function (c) { return +c.dataset.st === n; });
-    xStory = { n: n, key: key, cards: cards, keys: cards.map(function (c) { return c.dataset.ch; }), S: null, k: -1, shown: "" };
-    openLine("dev", from, true);
+    xStory = { line: line, n: n, key: key, cards: cards, keys: cards.map(function (c) { return c.dataset.ch; }), S: null, k: -1, shown: "" };
+    openLine(line, from, true);
   }
-  // the pop-up's development panel: found once, filled for the story
-  function devPanel(hit) {
-    xHead = hit.querySelector(".svx-hp"); xAsk = hit.querySelector(".svx-ask"); xChx = hit.querySelector(".svx-chx");
+  // the pop-up's panel for the line, filled for the story
+  function storyPanel(hit) {
+    xPanel = hit; xHead = hit.querySelector(".svx-hp"); xAsk = hit.querySelector(".svx-ask"); xChx = hit.querySelector(".svx-chx");
     if (xStory) xStory.shown = "";
     storyText();
   }
-  // the story's texts in the page's language: its point of view, its request, the chapter's explanation
+  // the story's texts in the page's language: its point of view (data-n: the request it belongs to, else in order),
+  // its request, the chapter's explanation
   function storyText() {
-    var X = xStory, A = arts.dev;
-    if (!X) return;
-    var pov = svx.querySelectorAll(".svx-povs > span")[X.n - 1];
+    var X = xStory, A = X && arts[X.line];
+    if (!X || !xPanel) return;
+    var pov = xPanel.querySelector('.svx-povs > span[data-n="' + X.n + '"]') || xPanel.querySelectorAll(".svx-povs > span:not([data-n])")[X.n - 1];
     if (xHead) xHead.textContent = pov ? pov.textContent : "";
     if (xAsk && A && A.asks[X.n - 1]) xAsk.textContent = A.asks[X.n - 1].textContent;
     X.shown = ""; storyIntro(X.key, true);
   }
   // what a chapter shows: its card's title and its one line; a chapter without a card (or a line) keeps the one before
   function storyIntro(key, now) {
-    var X = xStory; if (!X || !xChx) return;
-    var c = X.cards[X.keys.indexOf(key)], line = svx.querySelector('.svx-ints > span[data-k="' + key + '"]');
-    if (!c || !line) { if (X.shown) return; c = X.cards[0]; line = c && svx.querySelector('.svx-ints > span[data-k="' + c.dataset.ch + '"]'); if (!c || !line) return; key = c.dataset.ch; }
+    var X = xStory; if (!X || !xChx || !xPanel) return;
+    var c = X.cards[X.keys.indexOf(key)], line = xPanel.querySelector('.svx-ints > span[data-k="' + key + '"]');
+    if (!c || !line) { if (X.shown) return; c = X.cards[0]; line = c && xPanel.querySelector('.svx-ints > span[data-k="' + c.dataset.ch + '"]'); if (!c || !line) return; key = c.dataset.ch; }
     if (X.shown === key) return;
     X.shown = key;
     var title = c.querySelector("b").textContent, text = line.textContent;
@@ -1229,14 +1236,14 @@
     stopMedia();
     var X = xStory;
     storyStill(Math.max(0, X.keys.indexOf(X.key)));
-    loadChapters(function () {
+    loadChapters(X.line, function (L) {
       if (xStory !== X || svx.hidden) return;
-      if (CH && CH.w > 0 && CH.h > 0) xMedia.style.aspectRatio = CH.w + " / " + CH.h;
-      var S = storyOf(X.n); X.S = S;
+      if (L && L.w > 0 && L.h > 0) xMedia.style.aspectRatio = L.w + " / " + L.h;
+      var S = storyOf(X.line, X.n); X.S = S;
       if (!S || typeof S.src !== "string") return; // no list: the posters
       vid.onerror = function () { if (xStory === X && mode === "story") storyStill(Math.max(0, X.k)); };
       vid.onloadedmetadata = function () {
-        var c = xStory === X ? chapterOf(X.n, X.key) : null;
+        var c = xStory === X ? chapterOf(X.line, X.n, X.key) : null;
         if (c && c.t0 > 0) try { vid.currentTime = c.t0; } catch (e) {}
       };
       vid.oncanplay = function () {
@@ -1254,7 +1261,7 @@
     mode = "still"; F = null; cv.hidden = true; vid.hidden = true; replay.hidden = true;
     X.key = key; X.k = k;
     still.onerror = function () { still.onerror = null; if (xStory === X) still.hidden = true; };
-    still.src = posterOf(X.n, key); still.hidden = false;
+    still.src = posterOf(X.line, X.n, key); still.hidden = false;
     storyIntro(key, true);
   }
   // the chapter on screen: the last one with a card begun (by its start, t0), so a chapter without a card (and the
@@ -1291,15 +1298,23 @@
     markStep(k);
   }
 
-  // a line's pop-up (story: development's story set up by openStory, else the line's film)
+  // a line's pop-up (story: a request's story set up by openStory, else the line's film and its five steps). A panel
+  // with both keeps the parts of the other one hidden: the line's heading, question and steps, or the story's
   function openLine(line, from, story) {
     var hit = null;
     if (!story) xStory = null;
-    xPanels.forEach(function (pn) { var on = pn.dataset.line === line; pn.hidden = !on; if (on) hit = pn; });
+    xPanel = null;
+    xPanels.forEach(function (pn) { var on = pn.dataset.line === line; pn.hidden = !on; pn.classList.toggle("st", on && !!story); if (on) hit = pn; });
     if (!hit) return;
-    var h = hit.querySelector(".svx-h"); h.id = "svxh-" + line; xBox.setAttribute("aria-labelledby", h.id);
-    if (line === "dev") devPanel(hit);
-    xBox.classList.toggle("dv", line === "dev");
+    var lineOnly = hit.querySelectorAll(".svx-h:not(.svx-hp), .svx-q:not(.svx-ask), .svx-steps");
+    if (lineOnly.length) {
+      [].forEach.call(lineOnly, function (el) { el.hidden = !!story; });
+      [].forEach.call(hit.querySelectorAll(".svx-hp, .svx-ask, .svx-chx, .svx-note"), function (el) { el.hidden = !story; });
+    }
+    var h = (story && hit.querySelector(".svx-hp")) || hit.querySelector(".svx-h:not([hidden])") || hit.querySelector(".svx-h");
+    h.id = "svxh-" + line; xBox.setAttribute("aria-labelledby", h.id);
+    if (story) storyPanel(hit);
+    xBox.classList.toggle("dv", !!story);
     xMedia.style.aspectRatio = "";
     xSteps = [].slice.call(hit.querySelectorAll(".svx-steps:not([hidden]) button"));
     xLine = line; xFrom = from || document.activeElement;

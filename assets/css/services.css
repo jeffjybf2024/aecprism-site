@@ -179,19 +179,21 @@
 .svw-card:hover,.svw-card:focus-visible{border-color:var(--ui-accent-text);box-shadow:0 10px 26px rgba(13,27,61,.16)}
 .svw-card:focus-visible{outline:1px solid var(--ui-accent-text);outline-offset:2px}
 .svw-card[hidden]{display:none !important}
-/* development: only the request's own cards, three to a row; each the poster of its chapter (over the storyboard
-   picture, which shows when the poster is missing) */
+/* a request with a story (development's, and the other lines' later requests; .svw.st, services.js): only its own
+   cards, three to a row; each the poster of its chapter (over a plain box, which shows when the poster is missing) */
 /* (every card the same width and height, the last row's too: three equal columns, rows as tall as the tallest card,
    each card filling its cell so the bottom edges line up) */
-.svl[data-line="dev"] .svw-cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
-.svl[data-line="dev"] .svw-card{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-start}
-.svl[data-line="dev"] .svw-card canvas{flex:none}
-.svl[data-line="dev"] .svw-card canvas{aspect-ratio:800/378}
+:is(.svl[data-line="dev"],.svw.st) .svw-cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
+.svw-card[data-st]{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-start}
+.svw-card[data-st] canvas{flex:none}
+.svw-card[data-st] canvas{aspect-ratio:800/378}
 .svw-pic{position:absolute;left:0;top:0;display:block;width:100%;aspect-ratio:800/378;object-fit:cover;background:#e9e7e1}
 .svw-pic[hidden]{display:none}
 /* the demo case's note, under the answer once it is out */
 .svw-note{margin:16px 0 0;font-size:11px;line-height:1.5;color:var(--ui-dim)}
 .svw-ans:not(.in)~.svw-note{display:none}
+/* (on a line with stories and storyboard requests, only under a story's answer) */
+.svl:not([data-line="dev"]) .svw:not(.st) .svw-note{display:none}
 
 /* the film's left-hand wash makes way for a soft one on the right, behind the workspace (body.svc-ws, services.js) */
 .veil .vsv{background:linear-gradient(90deg,rgba(var(--paper-rgb),0) 44%,rgba(var(--paper-rgb),.42) 62%,rgba(var(--paper-rgb),.62)),linear-gradient(rgba(var(--paper-rgb),.5),rgba(var(--paper-rgb),0) 18%);transition:opacity .7s var(--ease)}
@@ -232,11 +234,11 @@ body.svc-ws .veil .vsv{opacity:1}
 .svx-steps button .mono::after{content:"";position:absolute;left:0;bottom:-2px;width:16px;height:2px;background:var(--ui-accent);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
 .svx-steps button.cur .mono::after{transform:scaleX(1)}
 .svx-cta{box-shadow:none;border-color:var(--ui-line)}
-/* development: the screen recordings keep their own shape (1280x604), nothing cut off */
+/* a story: the screen recordings keep their own shape (1600x756), nothing cut off */
 .svx-box.dv .svx-media{aspect-ratio:1600/756}
-/* a development story: its point of view as the heading, the request, what the chapter on screen shows (it changes
-   with a quiet cross-fade), the demo case's note */
-.svx-q[hidden]{display:none}
+/* a story: its point of view as the heading, the request, what the chapter on screen shows (it changes with a quiet
+   cross-fade), the demo case's note. (A line's panel with stories too hides the parts of the other kind: services.js) */
+.svx-p :is(.svx-h,.svx-q,.svx-steps,.svx-chx,.svx-note)[hidden]{display:none}
 .svx-hp{font:600 clamp(19px,1.7vw,24px)/1.4 var(--display);letter-spacing:.005em;text-wrap:balance}
 .svx-chx{margin:0 0 24px;padding:12px 0 13px;border-top:1px solid var(--ui-line);border-bottom:1px solid var(--ui-line);font-size:15px;line-height:1.6;color:var(--ui-fg);transition:opacity .22s var(--ease)}
 .svx-chx b{display:block;margin:0 0 2px;font-size:13px;font-weight:700;color:var(--ui-accent-text)}
@@ -250,7 +252,7 @@ body.svc-ws .veil .vsv{opacity:1}
   .svx-box.dv .svx-media{flex:none}
   .svx-box.dv .svx-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(24px,3vw,44px);align-content:start;
     padding:clamp(16px,1.8vw,24px) clamp(22px,2.6vw,36px) clamp(18px,2vw,26px)}
-  .svx-box.dv .svx-p[data-line="dev"]{display:contents}
+  .svx-box.dv .svx-p.st:not([hidden]){display:contents}
   .svx-box.dv .svx-tag{grid-column:1;grid-row:1}
   .svx-box.dv .svx-hp{grid-column:1;grid-row:2;font-size:clamp(18px,1.45vw,22px)}
   .svx-box.dv .svx-ask{grid-column:1;grid-row:3;margin:8px 0 0}
@@ -297,11 +299,11 @@ html.svx-open{overflow:hidden;scrollbar-gutter:stable}
   .svw-card b{align-self:end;padding:8px 12px 0}
   .svw-card small{align-self:start;padding:2px 12px 8px}
   /* development's cards stay three to a row, smaller */
-  .svl[data-line="dev"] .svw-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .svl[data-line="dev"] .svw-card{display:flex}
-  .svl[data-line="dev"] .svw-card canvas{height:auto}
-  .svl[data-line="dev"] .svw-card b{padding:6px 7px 0;font-size:12px}
-  .svl[data-line="dev"] .svw-card small{padding:2px 7px 7px;font-size:10.5px}
+  :is(.svl[data-line="dev"],.svw.st) .svw-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .svw-card[data-st]{display:flex}
+  .svw-card[data-st] canvas{height:auto}
+  .svw-card[data-st] b{padding:6px 7px 0;font-size:12px}
+  .svw-card[data-st] small{padding:2px 7px 7px;font-size:10.5px}
   .svw-menu{right:6px;top:32px;width:calc(100% - 12px)}
   .svw-menu li{font-size:13px;padding:7px 8px}
   .veil .vsv{background:none}

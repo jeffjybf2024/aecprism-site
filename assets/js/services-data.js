@@ -19,6 +19,10 @@
 // consistent made-up project: they agree with the documents' captions and the pop-up's steps in index.html (18 rules,
 // 23 clashes, 18 mm in 6 places, level 7 four days behind, 62% this period, 312 units of equipment, chiller CH-2 in
 // week 3, 12 upgrades). No real company or client is named.
+// Their later requests (design 4 and 5, construction 4, operations 4) are the platform's document automation, each with
+// a story video of its own like development's (render/doc-stories.py): their figures are the screen recordings of a
+// made-up project (濱湖大樓新建工程; the company and person names are blurred in the videos), and the page says so under
+// the answer (svc.doc.note).
 // scripts/build-fonts.cjs reads every file in assets/js, so the web fonts hold these characters once they are rebuilt.
 window.PRISM_SVC = {
   // ---------- 01 development (six requests; members: 0 site search, 1 zoning and floor area, 2 surroundings,
@@ -284,6 +288,64 @@ window.PRISM_SVC = {
         tk: "Clashes", th: ["Type", "Count", "Affect clear height"],
         tr: [["Ducts and beams", "9", "3"], ["Sprinkler pipes and beams", "8", "2"], ["Drainage pipes and columns", "6", "0"]],
         rec: "We suggest one coordination meeting for the 5 that affect clear height. The other 18 go to the services consultant, as the BEP assigns them, and are checked again once changed."
+      } },
+    // 4 the tender documents (story: assets/video/design/design-4.mp4)
+    { team: [5, 4, 6], docs: [], hi: 2,
+      zh: {
+        notes: ["讀取契約、規範與圖說，寫出 EIR", "依 EIR 寫出 BEP，必要規則全部通過", "排出 8 項主要交付成果的時程"],
+        sum: "招標要的三份文件都寫好了：<b>EIR</b> 已發行，<b>BEP V2</b> 必要規則全部通過，<b>MIDP</b> 排出 8 項交付成果，正在審查。",
+        pts: [
+          "<b>EIR</b> 列出建築、結構、機電的發展程度（LOD <b>300／350／300</b>）和交付格式（RVT／IFC），必要規則檢核可發行。",
+          "<b>BEP</b> 寫出組織架構、權責分工和 4 項 BIM 應用：設計協同、碰撞檢討、工程數量計算、施工規劃；契約引用、權責分工、交付時程 <b>3 項</b>必要規則全部通過。",
+          "<b>MIDP</b> 把 <b>8 項</b>主要交付成果排到 2027 年 4 月：EIR、BEP 已發行，聯合模型、碰撞檢討報告、施工圖說和月報進行中。",
+          "每份文件都走同樣的五步：讀取專案文件、產生草稿、品質檢核、審查定稿、發行。"
+        ],
+        tk: "三份文件", th: ["文件", "版本", "狀態"],
+        tr: [["EIR", "V1", "已發行"], ["BEP", "V2", "已發行"], ["MIDP", "V1", "審查中"]],
+        rec: "EIR 和 BEP 可以直接放進招標文件，MIDP 審查定稿後一起發出。得標後，承攬團隊的 BEP 依這份 EIR 檢核就好。"
+      },
+      en: {
+        notes: ["EIR written from the contract, specifications and drawings", "BEP written from the EIR; every required rule passed", "8 main deliverables scheduled"],
+        sum: "The three tender documents are written: the <b>EIR</b> is issued, the <b>BEP V2</b> passes every required rule, and the <b>MIDP</b> schedules 8 deliverables and is under review.",
+        pts: [
+          "The <b>EIR</b> sets each discipline's level of development (LOD <b>300/350/300</b> for architecture, structure and MEP) and the delivery formats (RVT/IFC); the required rules say it can be issued.",
+          "The <b>BEP</b> sets out the team, who does what and 4 BIM uses: design coordination, clash review, quantity take-off and construction planning. All <b>3</b> required rules pass: the contract references, the roles, and dates that match the MIDP.",
+          "The <b>MIDP</b> schedules <b>8</b> main deliverables to April 2027: the EIR and BEP are issued; the federated model, clash report, construction drawings and monthly reports are in progress.",
+          "Every document goes through the same five steps: read the project documents, draft, quality check, review, issue."
+        ],
+        tk: "The three documents", th: ["Document", "Version", "Status"],
+        tr: [["EIR", "V1", "Issued"], ["BEP", "V2", "Issued"], ["MIDP", "V1", "Under review"]],
+        rec: "The EIR and BEP can go straight into the tender documents, with the MIDP once its review is done. After the award, the contractor's BEP only needs checking against this EIR."
+      } },
+    // 5 coordinating the models (story: assets/video/design/design-5.mp4)
+    { team: [7, 2, 8, 9, 10], docs: [], hi: 0,
+      zh: {
+        notes: ["建築、結構、機電 3 個模型合成聯合模型", "找出 24 處碰撞，各自寫下處理方案", "依 BEP 檢核 8 項，1 項未通過", "第 3 次協調會議，決議 4 項", "B1 梁下風管淨高，送出釋疑"],
+        sum: "三個模型已合成聯合模型，找到 <b>24 處</b>碰撞，其中 <b>1 處</b>高風險；處理方案在第 3 次協調會議決議，要設計單位確認的另開 <b>RFI-007</b>。",
+        pts: [
+          "聯合模型在三專業共用的基準點上合成，碰撞位置用紅色標出，共 <b>24 處</b>。",
+          "最嚴重的是 <b>CL-014</b> 風管與梁碰撞：處理方案是風管下移 <b>75 mm</b>，避開 B1（400×600）梁，更新機電模型後重新檢核。",
+          "依 BEP 檢核 <b>8 項</b>：5 項通過、1 項未通過、2 項待處理；未通過的是碰撞檢查（QC-06）。",
+          "第 3 次協調會議決議 <b>4 項</b>，每項都有負責人和期限。",
+          "風管下移後天花板高度是否仍符合設計，寫成 <b>RFI-007</b>，附 S-103 梁詳圖和碰撞檢討報告，等設計單位回覆。"
+        ],
+        tk: "碰撞的去向", th: ["項目", "處理", "狀態"],
+        tr: [["CL-014 風管與梁碰撞", "風管下移 75 mm", "處理中"], ["RFI-007 B1 梁下風管淨高", "請設計單位確認天花板高度", "待回覆"], ["QC-06 碰撞檢查", "改完重新檢核", "未通過"]],
+        rec: "RFI-007 回覆後更新機電模型，再跑一次碰撞檢查；QC-06 通過後，檢核成果報告書就能定稿。"
+      },
+      en: {
+        notes: ["Architecture, structure and MEP combined into one federated model", "24 clashes found, a fix written for each", "8 checks against the BEP, 1 failed", "3rd coordination meeting, 4 decisions", "RFI sent on the duct clearance under a B1 beam"],
+        sum: "The three models are federated and <b>24</b> clashes found, <b>1</b> of them high risk. The fixes were decided at the 3rd coordination meeting, and what the designers must confirm has gone out as <b>RFI-007</b>.",
+        pts: [
+          "The federated model is put together on the base point the three disciplines share, with the <b>24</b> clashes marked in red.",
+          "The most serious is <b>CL-014</b>, a duct against a beam: the fix moves the duct down <b>75 mm</b> to clear the B1 (400×600) beam, then the MEP model is updated and checked again.",
+          "<b>8</b> checks against the BEP: 5 passed, 1 failed, 2 pending. The one that failed is the clash check (QC-06).",
+          "The 3rd coordination meeting made <b>4</b> decisions, each with an owner and a deadline.",
+          "Whether the ceiling height still works with the duct lowered went out as <b>RFI-007</b>, with the S-103 beam detail and the clash report attached, awaiting the designers' reply."
+        ],
+        tk: "Where the clashes went", th: ["Item", "Action", "Status"],
+        tr: [["CL-014 duct against beam", "Duct down 75 mm", "In progress"], ["RFI-007 duct clearance under a B1 beam", "Designers to confirm the ceiling height", "Awaiting reply"], ["QC-06 clash check", "Check again once fixed", "Failed"]],
+        rec: "Once RFI-007 is answered, update the MEP model and run the clash check again; when QC-06 passes, the check report can be finalised."
       } }
   ],
 
@@ -369,6 +431,34 @@ window.PRISM_SVC = {
         tk: "Items that differ", th: ["Item", "Applied", "Measured", "Difference"],
         tr: [["Level 8 columns and walls", "100%", "70%", "NT$900k"], ["Facade scaffolding", "100%", "88%", "NT$300k"], ["Level 6 services", "100%", "90%", "NT$200k"]],
         rec: "We suggest paying the measured NT$18.6 million now. Send the contractor the scan views of the 3 items for an explanation, and include them in the next period once the work is done."
+      } },
+    // 4 the month's documents (story: assets/video/build/build-4.mp4)
+    { team: [5, 6, 3, 7], docs: [], hi: 3,
+      zh: {
+        notes: ["契約需求逐項對照，5 項中 4 項通過", "第 1–5 週日誌合併，碰撞與釋疑一起整理", "11/16～11/22，本週合計 68 人時", "38 項送審，項次 23 修正後再送審"],
+        sum: "這個月的四份文件都整理好了：成果報告 <b>5 項中 4 項</b>通過，月報合併了 <b>5 週</b>的日誌，<b>38 項</b>送審中退回的項次 23 已在追蹤。",
+        pts: [
+          "成果報告依契約逐項對照需求、結果和佐證：<b>4 項</b>通過、<b>1 項</b>待處理（R-03 碰撞改善追蹤）。",
+          "月報合併第 1–5 週的工作日誌：碰撞累計 <b>24 項</b>、高風險 1 項、協調會議 3 次、釋疑待回覆 1 件；有 1 份佐證不在報告期間，已排除。",
+          "工作日誌記下 11/16～11/22 每天的建模工作、樓層區域、會議和送審，本週合計 <b>68 人時</b>。",
+          "送審管制表共 <b>38 項</b>；項次 23 建築帷幕牆系統要修正後再送審，審查意見是補充玻璃規格與性能數據（U 值、SHGC）。"
+        ],
+        tk: "這個月的文件", th: ["文件", "這個月的重點"],
+        tr: [["BIM 成果報告書", "5 項中 4 項通過"], ["工作月報（11 月）", "1 份佐證不在期間，已排除"], ["工作日誌（第 3 週）", "68 人時"], ["送審管制表", "項次 23 修正後再送審"]],
+        rec: "這個月要追的是 R-03 和項次 23：請帷幕牆廠商補上玻璃的 U 值與 SHGC 再送審；碰撞改善追蹤補齊後，成果報告就能定稿。"
+      },
+      en: {
+        notes: ["Each contract requirement checked: 4 of 5 passed", "Weeks 1–5 of the daily logs merged, with the clashes and RFIs", "16–22 Nov: 68 hours this week", "38 submittals; item 23 to be revised and resubmitted"],
+        sum: "This month's four documents are ready: the deliverables report passes <b>4 of 5</b> requirements, the monthly report merges <b>5 weeks</b> of daily logs, and of <b>38</b> submittals the returned item 23 is being followed up.",
+        pts: [
+          "The deliverables report checks each contract requirement against its result and evidence: <b>4</b> passed, <b>1</b> open (R-03, the clash follow-up).",
+          "The monthly report merges weeks 1–5 of the daily logs: <b>24</b> clashes to date, 1 high risk, 3 coordination meetings, 1 RFI awaiting reply. One piece of evidence fell outside the period and was left out.",
+          "The daily log records each day's modelling, floors, meetings and submittals for 16–22 November: <b>68 hours</b> this week.",
+          "The submittal register holds <b>38</b> items. Item 23, the curtain wall system, came back to be revised and resubmitted, with a request for the glass specification and performance data (U-value, SHGC)."
+        ],
+        tk: "This month's documents", th: ["Document", "This month"],
+        tr: [["BIM deliverables report", "4 of 5 passed"], ["Monthly report (November)", "1 piece of evidence outside the period, left out"], ["Daily log (week 3)", "68 hours"], ["Submittal register", "Item 23 to be resubmitted"]],
+        rec: "The two things to chase this month are R-03 and item 23: ask the curtain wall contractor for the glass U-value and SHGC before resubmitting; once the clash follow-up is complete, the deliverables report can be finalised."
       } }
   ],
 
@@ -454,6 +544,34 @@ window.PRISM_SVC = {
         tk: "Measures and savings", th: ["Measure", "Saves a year", "Investment"],
         tr: [["One chiller at night", "NT$630k", "None"], ["Preventive, not emergency, maintenance", "NT$480k", "None"], ["Combined site visits", "NT$150k", "None"], ["LED lighting in common areas", "NT$360k", "NT$1.2M"], ["Replace chiller CH-1", "NT$720k", "NT$6.8M"]],
         rec: "We suggest starting with the 3 that need no investment and checking the result against the electricity bills after three months. The lighting and CH-1 then go into the next two years' budgets by payback period."
+      } },
+    // 4 the handover package (story: assets/video/ops/ops-4.mp4)
+    { team: [4, 5, 1, 0], docs: [], hi: 0,
+      zh: {
+        notes: ["現場點雲對照竣工模型，4 項變更中 3 項已反映", "12 張結構竣工圖逐張核定", "126 項設備建檔，對到模型元件", "操作維護手冊、保固書、測試報告、型錄 4 類文件"],
+        sum: "點交資料備齊了：竣工模型對過現場掃描，<b>4 項</b>變更中 <b>3 項</b>已反映；<b>126 項</b>設備建檔，連同 <b>4 類</b>維運文件一起移交。",
+        pts: [
+          "竣工模型（RVT／IFC）疊上現場掃描點雲：B1 梁下風管（CL-014 下移 75 mm）、帷幕牆系統（項次 23）、空調設備 A 型都已反映，<b>防火填塞系統</b>待確認。",
+          "結構竣工圖說 <b>12 張</b>逐張核定、蓋上竣工章，S-103 梁詳圖還在審查。",
+          "設備資產清冊 <b>126 項</b>：每台設備的編號、系統、位置、模型元件和送審紀錄，例如 AHU-3F-01 空調箱資料齊全。",
+          "維運移交文件 <b>4 類</b>：操作維護手冊、保固書、測試報告、型錄與規格；消防泵 FP-B1-01 還缺保固書。"
+        ],
+        tk: "點交前還差的", th: ["項目", "狀態"],
+        tr: [["防火填塞系統（竣工模型）", "待確認"], ["S-103 梁詳圖（竣工圖說）", "審查中"], ["FP-B1-01 消防泵", "缺保固書"], ["EP-1F-01 配電盤", "待補"]],
+        rec: "點交前先到現場確認防火填塞，補上消防泵的保固書；其餘資料已經可以交給管理單位，之後的維護排程就從這份清冊開始。"
+      },
+      en: {
+        notes: ["Site scan against the as-built model: 3 of 4 changes in", "12 structural as-built drawings approved one by one", "126 assets recorded and tied to model elements", "O&M manuals, warranties, test reports, catalogues: 4 kinds"],
+        sum: "The handover package is ready: the as-built model has been checked against the site scan, with <b>3 of 4</b> changes in it; <b>126</b> assets are recorded and go over with <b>4</b> kinds of O&M documents.",
+        pts: [
+          "The as-built model (RVT/IFC) laid over the site's laser scan: the duct under the B1 beam (CL-014, 75 mm lower), the curtain wall system (item 23) and air-conditioning unit type A are in; the <b>firestopping</b> is still to be confirmed.",
+          "The <b>12</b> structural as-built drawings are approved one by one and stamped; the S-103 beam detail is still under review.",
+          "The asset register holds <b>126</b> items, each with its tag, system, location, model element and submittal record; air handler AHU-3F-01, for one, is complete.",
+          "<b>4</b> kinds of O&M documents go with them: operation and maintenance manuals, warranties, test reports, catalogues and specifications. Fire pump FP-B1-01 still lacks its warranty."
+        ],
+        tk: "Still open before handover", th: ["Item", "Status"],
+        tr: [["Firestopping (as-built model)", "To be confirmed"], ["S-103 beam detail (as-built drawings)", "Under review"], ["Fire pump FP-B1-01", "Warranty missing"], ["Switchboard EP-1F-01", "To be supplied"]],
+        rec: "Before handover, confirm the firestopping on site and add the fire pump's warranty; everything else can go to the facility managers now, and the maintenance schedule can start from this register."
       } }
   ]
 };
