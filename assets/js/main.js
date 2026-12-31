@@ -2076,7 +2076,10 @@
       NEED.forEach(function (n) { errs[n] = check(n); showErr(n); });
       var bad = NEED.filter(function (n) { return errs[n]; });
       if (bad.length) { state = ""; showState(); form.elements[bad[0]].focus(); return; }
-      var tp = topicOf(val("type"), true), p = { "姓名": val("name"), "Email": val("email") };
+      // Capture the submitted choice before the asynchronous request (and form.reset()).
+      var submittedTopic = val("type");
+      var inquiryType = /^(dev|design|build|ops|custom|other)$/.test(submittedTopic) ? submittedTopic : "unspecified";
+      var tp = topicOf(submittedTopic, true), p = { "姓名": val("name"), "Email": val("email") };
       if (val("company")) p["公司"] = val("company");
       p["主題"] = tp;
       if (val("lot")) p["地號"] = val("lot");
@@ -2090,7 +2093,13 @@
             if (!r.ok || !(j.success === true || j.success === "true")) throw new Error(j.message || "HTTP " + r.status);
           });
         })
-        .then(function () { sending = false; state = "ok"; form.reset(); errs = {}; NEED.forEach(showErr); showState(); if (window.PRISM_onSent) window.PRISM_onSent(form); },
+        .then(function () {
+          sending = false; state = "ok"; form.reset(); errs = {}; NEED.forEach(showErr); showState();
+          // Track provider-confirmed submissions only; never include visitor form fields.
+          // The receiving mailbox must be confirmed separately before release.
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: "generate_lead", form_id: "bookingForm", inquiry_type: inquiryType });
+        },
               function () { sending = false; state = "fail"; showState(); });
     });
     // after the language switch has rewritten the page, put the form's own messages in the new language
